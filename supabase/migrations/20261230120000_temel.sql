@@ -64,6 +64,8 @@ create table public.staff (
   active boolean not null default true,
   -- true ise dükkanın saatleri yerine çalışanın kendi saat ve molaları geçerlidir
   custom_hours boolean not null default false,
+  -- true: dükkandaki bütün hizmetleri verir. false: yalnız staff_services'te seçilenleri verir
+  all_services boolean not null default true,
   sort int not null default 0,
   created_at timestamptz not null default now(),
   unique (shop_id, id),
@@ -79,8 +81,6 @@ create table public.services (
   audience public.audience not null,
   minutes int not null check (minutes between 5 and 480),
   price numeric(12, 2) check (price >= 0),
-  -- false: herkes yapar. true: yalnız service_staff tablosundakiler yapar
-  restricted boolean not null default false,
   active boolean not null default true,
   sort int not null default 0,
   unique (shop_id, id),
@@ -88,11 +88,12 @@ create table public.services (
   check ((code is null) <> (custom_name is null))
 );
 
-create table public.service_staff (
+-- Dükkan sahibinin çalışan için tek tek seçtiği hizmetler
+create table public.staff_services (
   shop_id uuid not null,
   service_id uuid not null,
   staff_id uuid not null,
-  primary key (service_id, staff_id),
+  primary key (staff_id, service_id),
   foreign key (shop_id, service_id) references public.services (shop_id, id) on delete cascade,
   foreign key (shop_id, staff_id) references public.staff (shop_id, id) on delete cascade
 );
@@ -191,6 +192,13 @@ create table public.appointment_events (
   actor uuid,
   created_at timestamptz not null default now()
 );
+-- Çalışanın kendi hesabını bağladığı tek kullanımlık davet kodu
+create table public.staff_invites (
+  code text primary key,
+  staff_id uuid not null unique references public.staff (id) on delete cascade,
+  expires_at timestamptz not null
+);
+alter table public.staff_invites enable row level security;
 create index appointment_events_appointment on public.appointment_events (appointment_id);
 
 create function private.log_status() returns trigger
@@ -259,7 +267,7 @@ alter table public.service_catalog enable row level security;
 alter table public.shops enable row level security;
 alter table public.staff enable row level security;
 alter table public.services enable row level security;
-alter table public.service_staff enable row level security;
+alter table public.staff_services enable row level security;
 alter table public.staff_minutes enable row level security;
 alter table public.work_hours enable row level security;
 alter table public.breaks enable row level security;
@@ -288,7 +296,7 @@ create policy shop_update on public.shops for update to authenticated
 do $$
 declare t text;
 begin
-  foreach t in array array['staff', 'services', 'service_staff', 'staff_minutes',
+  foreach t in array array['staff', 'services', 'staff_services', 'staff_minutes',
                            'work_hours', 'breaks', 'time_off'] loop
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('create policy member_read on public.%I for select to authenticated using (private.is_member(shop_id))', t);
@@ -300,8 +308,8 @@ end $$;
 
 -- Bir çalışana hesap bağlamak davetle olacak, sahip başkasının hesabını elle yazamaz
 revoke insert, update on public.staff from authenticated;
-grant insert (shop_id, name, active, custom_hours, sort),
-  update (name, active, custom_hours, sort) on public.staff to authenticated;
+grant insert (shop_id, name, active, custom_hours, all_services, sort),
+  update (name, active, custom_hours, all_services, sort) on public.staff to authenticated;
 
 -- Müşteri telefonları yalnız dükkan sahibine açıktır
 grant select, update (name, phone, note, hidden_from_inactive, blocked)

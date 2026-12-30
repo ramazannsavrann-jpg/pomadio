@@ -111,15 +111,60 @@ test('kapalı gün, izin ve çalışana özel saat', async () => {
   assert.deepEqual(await times(cut, monday, mehmet), ['12:00', '12:40', '13:20']);
 });
 
-test('hizmet başta herkese açık, sınırlanınca yalnız seçilen yapar', async () => {
+test('çalışan başta bütün hizmetleri verir, dükkan sahibi seçince yalnız seçilenleri verir', async () => {
   const who = async () => new Set((await slots(color, monday)).map((r) => r.staff_id));
   assert.equal((await who()).size, 3);
-  await as(owner, 'insert into service_staff values ($1, $2, $3)', [shop, color, ayse]);
-  await as(owner, 'update services set restricted = true where id = $1', [color]);
+  await as(owner, 'select set_staff_services($1, $2)', [elif, [cut]]);
+  assert.deepEqual(await who(), new Set([ayse, mehmet]));
+  assert.ok((await times(cut, monday, elif)).length > 0);
+  await as(owner, 'select set_staff_services($1, $2)', [mehmet, []]);
   assert.deepEqual(await who(), new Set([ayse]));
+  await fails(as(await newUser('Yabancı'), 'select set_staff_services($1, null)', [elif]), 'not_found');
   const page = (await as(null, `select shop_page('ornek-kuafor') p`))[0].p;
   assert.deepEqual(page.services.find((s) => s.id === color).staff, [ayse]);
   await fails(request(await newUser('A'), await at(monday, '09:00'), elif, color), 'slot_taken');
+  await as(owner, 'select set_staff_services($1, null)', [elif]);
+  assert.deepEqual(await who(), new Set([ayse, elif]));
+  // kimsenin vermediği hizmet müşteriye gösterilmez
+  await as(owner, 'select set_staff_services($1, $2)', [elif, [cut]]);
+  await as(owner, 'select set_staff_services($1, $2)', [ayse, [cut]]);
+  const last = (await as(null, `select shop_page('ornek-kuafor') p`))[0].p;
+  assert.deepEqual(last.services.map((s) => s.id), [cut]);
+});
+
+test('haftalık saatler tek seferde yazılır, hatalıysa eskisi kalır', async () => {
+  const set = (h, b, staff = null) => as(owner, 'select set_hours($1, $2, $3, $4)', [shop, staff, JSON.stringify(h), JSON.stringify(b)]);
+  await set([{ weekday: 1, opens: '10:00', closes: '12:00' }], []);
+  assert.deepEqual(await times(cut, monday, elif), ['10:00', '10:40', '11:20']);
+  await assert.rejects(set([{ weekday: 1, opens: '10:00', closes: '10:00' }], []));
+  assert.equal((await times(cut, monday, elif)).length, 3);
+  await set([{ weekday: 1, opens: '14:00', closes: '15:00' }], [], ayse);
+  assert.deepEqual(await times(cut, monday, ayse), ['14:00']);
+});
+
+test('davet koduyla çalışan kendi hesabını bağlar, kod bir kez kullanılır', async () => {
+  const u = await newUser('Ayşe');
+  const code = (await as(owner, 'select create_staff_invite($1) c', [ayse]))[0].c;
+  await fails(as(u, `select accept_staff_invite('YANLIS')`), 'invite_invalid');
+  await as(u, 'select accept_staff_invite($1)', [code.toLowerCase()]);
+  assert.equal((await as(u, 'select id from shops')).length, 1);
+  await fails(as(await newUser('X'), 'select accept_staff_invite($1)', [code]), 'invite_invalid');
+  await denied(as(owner, 'select * from staff_invites'));
+});
+
+test('kuaför günlük liste ve bekleyen istekler', async () => {
+  const m = await newUser('Deniz');
+  await as(m, `update profiles set phone = '0555' where id = $1`, [m]);
+  const a = await request(m, await at(monday, '09:40'), ayse);
+  await as(owner, 'select add_manual_appointment($1, $2, $3, $4)', [elif, cut, `${monday} 09:00`, 'Tel']);
+  const wait = await as(owner, 'select id, starts, ends, customer_phone from agenda($1)', [shop]);
+  assert.deepEqual(wait, [{ id: a.id, starts: '09:40', ends: '10:20', customer_phone: '0555' }]);
+  const day = await as(owner, 'select starts, staff_name, status from agenda($1, $2)', [shop, monday]);
+  assert.deepEqual(day, [{ starts: '09:00', staff_name: 'Elif', status: 'approved' }, { starts: '09:40', staff_name: 'Ayşe', status: 'pending' }]);
+  const u = await newUser('Ayşe');
+  await pool.query('update staff set user_id = $1 where id = $2', [u, ayse]);
+  assert.deepEqual(await as(u, 'select starts, customer_phone from agenda($1, $2)', [shop, monday]), [{ starts: '09:40', customer_phone: null }]);
+  await fails(as(m, 'select * from agenda($1)', [shop]), 'not_found');
 });
 
 test('gece yarısını geçen mesai', async () => {
@@ -214,13 +259,13 @@ test('50 kişi "fark etmez" der, 3 çalışan varsa 3 kişi alır', async () => 
 
 test('"fark etmez" en az randevusu olan çalışana yazar', async () => {
   for (const [s, h] of [[elif, '09:00'], [ayse, '09:00']])
-    await as(owner, 'select add_manual_appointment($1, $2, $3, $4)', [s, cut, await at(monday, h), 'Tel']);
+    await as(owner, 'select add_manual_appointment($1, $2, $3, $4)', [s, cut, `${monday} ${h}`, 'Tel']);
   assert.equal((await request(await newUser('M'), await at(monday, '14:00'))).staff_id, mehmet);
 });
 
 test('elle randevu: saat dolar, aynı telefon aynı müşteri sayılır, çakışma engellenir', async () => {
   const add = async (h, tel) => (await as(owner, 'select * from add_manual_appointment($1, $2, $3, $4, $5)',
-    [elif, cut, await at(monday, h), 'Hasan', tel]))[0];
+    [elif, cut, `${monday} ${h}`, 'Hasan', tel]))[0];
   const a = await add('09:00', '0532 111 22 33');
   const b = await add('20:30', '05321112233');
   assert.equal(a.customer_id, b.customer_id);

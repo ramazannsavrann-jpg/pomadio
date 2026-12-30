@@ -44,8 +44,8 @@ language sql stable security definer set search_path = '' as $$
   join public.staff st on st.shop_id = sv.shop_id and st.active
   left join public.staff_minutes m on m.service_id = sv.id and m.staff_id = st.id
   where sv.id = p_service and sv.shop_id = p_shop and sv.active
-    and (not sv.restricted or exists (
-      select 1 from public.service_staff x where x.service_id = sv.id and x.staff_id = st.id));
+    and (st.all_services or exists (
+      select 1 from public.staff_services x where x.service_id = sv.id and x.staff_id = st.id));
 $$;
 
 -- p_now testlerde saati sabitlemek içindir
@@ -84,9 +84,12 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 create function public.free_slots(p_shop uuid, p_service uuid, p_day date, p_staff uuid default null)
-returns table (starts_at timestamptz, staff_id uuid, minutes int)
+returns table (starts_at timestamptz, staff_id uuid, minutes int, local_time text)
 language sql stable security definer set search_path = '' as $$
-  select * from private.slots(p_shop, p_service, p_day, p_staff, now());
+  select s.*, to_char(s.starts_at at time zone sh.timezone, 'HH24:MI')
+  from public.shops sh
+  cross join lateral private.slots(sh.id, p_service, p_day, p_staff, now()) s
+  where sh.id = p_shop;
 $$;
 
 -- Yanıt süresi: dükkan açıksa response_minutes, kapalıysa açılıştan 1 saat sonrası;
@@ -228,15 +231,18 @@ begin
 end $$;
 
 -- Telefonla arayan veya kapıdan gelen müşteri. Çalışma saati dışına da yazılabilir.
-create function public.add_manual_appointment(p_staff uuid, p_service uuid, p_starts timestamptz,
+-- p_local dükkanın yerel saatidir.
+create function public.add_manual_appointment(p_staff uuid, p_service uuid, p_local timestamp,
   p_name text, p_phone text default null, p_minutes int default null)
 returns public.appointments
 language plpgsql security definer set search_path = '' as $$
 declare
   v_shop uuid; v_service public.services; v_customer public.customers;
-  v_row public.appointments; v_minutes int; v_phone text;
+  v_row public.appointments; v_minutes int; v_phone text; v_starts timestamptz;
 begin
-  select shop_id into v_shop from public.staff where id = p_staff and active;
+  select st.shop_id, p_local at time zone sh.timezone into v_shop, v_starts
+  from public.staff st join public.shops sh on sh.id = st.shop_id
+  where st.id = p_staff and st.active;
   if v_shop is null or not (private.is_owner(v_shop) or private.is_staff_self(p_staff)) then
     raise exception 'not_found';
   end if;
@@ -264,7 +270,7 @@ begin
       service_code, service_name, price, during, status, source)
     values (v_shop, p_staff, p_service, v_customer.id, trim(p_name), v_service.code,
       v_service.custom_name, v_service.price,
-      tstzrange(p_starts, p_starts + make_interval(mins => v_minutes)), 'approved', 'manual')
+      tstzrange(v_starts, v_starts + make_interval(mins => v_minutes)), 'approved', 'manual')
     returning * into v_row;
   exception when exclusion_violation then raise exception 'slot_taken';
   end;
@@ -390,9 +396,106 @@ language sql stable security definer set search_path = '' as $$
                 'price', v.price,
                 'staff', (select coalesce(jsonb_agg(a.staff_id), '[]')
                           from private.able_staff(s.id, v.id) a)) order by v.audience, v.sort), '[]')
-                 from public.services v where v.shop_id = s.id and v.active))
+                 from public.services v where v.shop_id = s.id and v.active
+                   and exists (select 1 from private.able_staff(s.id, v.id))))
   from public.shops s where s.slug = p_slug and s.published and s.active_until > now();
 $$;
+
+-- Kuaför ekranları ----------------------------------------------------------
+
+-- p_day boşsa yanıt bekleyen bütün istekler, doluysa o günün randevuları.
+-- Çalışan yalnız kendininkini görür, müşteri telefonunu yalnız dükkan sahibi görür.
+create function public.agenda(p_shop uuid, p_day date default null)
+returns table (id uuid, status public.appointment_status, source public.appointment_source,
+  staff_id uuid, staff_name text, customer_id uuid, customer_name text, customer_phone text,
+  service_code text, service_name text, local_day date, starts text, ends text,
+  minutes int, respond_by timestamptz, started boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare v_owner boolean := private.is_owner(p_shop);
+begin
+  if not private.is_member(p_shop) then raise exception 'not_found'; end if;
+  return query
+  select a.id,
+    case when a.status = 'approved' and upper(a.during) <= now() then 'done' else a.status end,
+    a.source, a.staff_id, st.name, a.customer_id, a.customer_name,
+    case when v_owner then c.phone end, a.service_code, a.service_name, l.s::date,
+    to_char(l.s, 'HH24:MI'), to_char(upper(a.during) at time zone sh.timezone, 'HH24:MI'),
+    (extract(epoch from upper(a.during) - lower(a.during)) / 60)::int, a.respond_by,
+    lower(a.during) <= now()
+  from public.appointments a
+  join public.shops sh on sh.id = a.shop_id
+  join public.staff st on st.id = a.staff_id
+  join public.customers c on c.id = a.customer_id
+  cross join lateral (select lower(a.during) at time zone sh.timezone as s) l
+  where a.shop_id = p_shop and (v_owner or private.is_staff_self(a.staff_id))
+    and case when p_day is null
+      then a.status = 'pending' and a.respond_by > now()
+      else l.s::date = p_day and (a.status in ('approved', 'done', 'no_show')
+                                  or (a.status = 'pending' and a.respond_by > now())) end
+  order by lower(a.during);
+end $$;
+
+-- p_services boşsa çalışan bütün hizmetleri verir
+create function public.set_staff_services(p_staff uuid, p_services uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_shop uuid;
+begin
+  select shop_id into v_shop from public.staff where id = p_staff;
+  if v_shop is null or not private.is_owner(v_shop) then raise exception 'not_found'; end if;
+  update public.staff set all_services = p_services is null where id = p_staff;
+  delete from public.staff_services where staff_id = p_staff;
+  insert into public.staff_services (shop_id, staff_id, service_id)
+    select v_shop, p_staff, s.id from public.services s
+    where s.shop_id = v_shop and s.id = any (p_services);
+end $$;
+
+-- Haftalık saatleri ve molayı tek seferde yazar. p_staff boşsa dükkanın genel saati.
+-- p_hours: [{"weekday":1,"opens":"09:00","closes":"20:00"}], p_breaks: [{"starts":"13:00","ends":"14:00"}]
+create function public.set_hours(p_shop uuid, p_staff uuid, p_hours jsonb, p_breaks jsonb)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_owner(p_shop) then raise exception 'not_found'; end if;
+  delete from public.work_hours where shop_id = p_shop and staff_id is not distinct from p_staff;
+  delete from public.breaks where shop_id = p_shop and staff_id is not distinct from p_staff;
+  insert into public.work_hours (shop_id, staff_id, weekday, opens, closes)
+    select p_shop, p_staff, h.weekday, h.opens, h.closes
+    from jsonb_to_recordset(p_hours) as h (weekday int, opens time, closes time);
+  insert into public.breaks (shop_id, staff_id, weekday, starts, ends)
+    select p_shop, p_staff, b.weekday, b.starts, b.ends
+    from jsonb_to_recordset(p_breaks) as b (weekday int, starts time, ends time);
+  if p_staff is not null then
+    update public.staff set custom_hours = true where id = p_staff and shop_id = p_shop;
+  end if;
+end $$;
+
+create function public.create_staff_invite(p_staff uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_shop uuid; v_code text;
+begin
+  select shop_id into v_shop from public.staff where id = p_staff and active and user_id is null;
+  if v_shop is null or not private.is_owner(v_shop) then raise exception 'not_found'; end if;
+  v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  insert into public.staff_invites (code, staff_id, expires_at)
+  values (v_code, p_staff, now() + interval '7 days')
+  on conflict (staff_id) do update set code = excluded.code, expires_at = excluded.expires_at;
+  return v_code;
+end $$;
+
+create function public.accept_staff_invite(p_code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_staff uuid; v_shop uuid;
+begin
+  if auth.uid() is null then raise exception 'login_required'; end if;
+  delete from public.staff_invites
+    where code = upper(trim(p_code)) and expires_at > now() returning staff_id into v_staff;
+  if v_staff is null then raise exception 'invite_invalid'; end if;
+  update public.staff set user_id = auth.uid()
+    where id = v_staff and user_id is null and active returning shop_id into v_shop;
+  if v_shop is null then raise exception 'invite_invalid'; end if;
+  return v_shop;
+exception when unique_violation then raise exception 'already_staff';
+end $$;
 
 revoke all on all functions in schema public from public, anon, authenticated;
 revoke all on all functions in schema private from public, anon;
@@ -406,7 +509,10 @@ grant execute on function public.free_slots(uuid, uuid, date, uuid),
 grant execute on function
   public.request_appointment(uuid, uuid, timestamptz, uuid, int, boolean),
   public.decide_appointment(uuid, boolean), public.cancel_appointment(uuid),
-  public.add_manual_appointment(uuid, uuid, timestamptz, text, text, int),
+  public.add_manual_appointment(uuid, uuid, timestamp, text, text, int),
+  public.agenda(uuid, date), public.set_staff_services(uuid, uuid[]),
+  public.set_hours(uuid, uuid, jsonb, jsonb), public.create_staff_invite(uuid),
+  public.accept_staff_invite(text),
   public.mark_no_show(uuid, boolean), public.inactive_customers(uuid, int),
   public.create_shop(text, public.shop_kind, text, text, text, text, text, text[])
   to authenticated;
