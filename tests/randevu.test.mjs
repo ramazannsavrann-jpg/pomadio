@@ -2,6 +2,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import pg from 'pg';
+import { deliver, message } from '../supabase/functions/push/messages.ts';
 
 const URL_ADMIN = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:54329/postgres';
 const dbName = 'pomadio_test';
@@ -542,4 +543,142 @@ test('dükkan konumu yol tarifine gider, yarım konum yazılamaz', async () => {
   await request(m, await at(monday, '09:00'), elif);
   const [v] = await as(m, 'select lat, lng from my_appointments()');
   assert.deepEqual([page.lat, page.lng, v.lat, v.lng], [36.37, 30.29, 36.37, 30.29]);
+});
+
+// Bildirimler ---------------------------------------------------------------
+const phone = async (user, name, set = '') => {
+  const token = `ExponentPushToken[${name}]`;
+  const d = (await as(user, `select * from register_device($1, 'ios')`, [token]))[0];
+  if (set) await as(user, `update push_devices set ${set}`);
+  return d;
+};
+const tick = () => pool.query('select private.push_tick()');
+/** Gönderimi sahte Expo ile yapar; giden bildirimleri "telefon: başlık" diye döndürür. */
+const pushes = async (post) => {
+  const out = [];
+  await deliver({
+    claim: async () => (await pool.query('select * , local_day::text, today::text from push_claim()')).rows.map((r) => ({ ...r, id: Number(r.id) })),
+    done: async (a, b) => { await pool.query('select push_done($1, $2)', [a, b]); },
+    post: post ?? (async (m) => { out.push(...m); return m.map(() => ({ status: 'ok' })); }),
+  });
+  out.lines = out.map((m) => `${m.to.slice(18, -1)}: ${m.title}`).sort();
+  return out;
+};
+
+test('bildirim: istek sahibine ve çalışanına, yanıt müşteriye gider', async () => {
+  const m = await newUser('Deniz Yılmaz'), w = await newUser('Ayşe Hesap'), k = await newUser('Kemal Hesap');
+  for (const [u, s] of [[w, ayse], [k, mehmet]]) {
+    const code = (await as(owner, 'select create_staff_invite($1) c', [s]))[0].c;
+    await as(u, 'select accept_staff_invite($1)', [code]);
+  }
+  await phone(owner, 'sahip'); await phone(w, 'ayse'); await phone(k, 'mehmet'); await phone(m, 'musteri');
+  const a = await request(m, await at(monday, '09:00'), ayse);
+  let out = await pushes();
+  assert.deepEqual(out.lines, ['ayse: Yeni randevu isteği', 'sahip: Yeni randevu isteği']);
+  assert.match(out[0].body, /^Deniz Yılmaz, saç\n.* 09:00, Ayşe\n\d\d:\d\d olmadan yanıtla$/);
+  assert.deepEqual([out[0].categoryId, out[0].channelId, out[0].data], ['request', 'requests', { kind: 'request', id: a.id, day: monday }]);
+  assert.ok(out[0].ttl <= 15 * 60 + 1 || out[0].ttl > 60);
+  assert.equal((await pushes()).length, 0, 'aynı haber iki kez gitti');
+
+  await as(owner, 'select decide_appointment($1, true)', [a.id]);
+  out = await pushes();
+  assert.deepEqual(out.lines, ['musteri: Örnek Kuaför onayladı']);
+  assert.match(out[0].body, / 09:00, Ayşe ile saç$/);
+  await as(m, 'select cancel_appointment($1)', [a.id]);
+  assert.deepEqual((await pushes()).lines, ['ayse: Randevu iptal edildi', 'sahip: Randevu iptal edildi']);
+
+  const b = await request(m, await at(monday, '10:20'), elif);
+  await as(m, 'select cancel_appointment($1)', [b.id]);
+  assert.equal((await pushes()).length, 0, 'geri çekilen istek hâlâ soruluyor');
+  const c = await request(m, await at(monday, '11:00'), elif);
+  await as(owner, 'select decide_appointment($1, true)', [c.id]);
+  await as(owner, 'select cancel_appointment($1)', [c.id]);
+  assert.deepEqual((await pushes()).lines, ['musteri: Kuaför randevunu iptal etti'], 'eski onay haberi elenmeli');
+  const d = await request(m, await at(monday, '14:00'), elif);
+  await as(owner, 'select decide_appointment($1, false)', [d.id]);
+  assert.deepEqual((await pushes()).lines, ['musteri: Kuaför bu saati veremedi']);
+  await as(owner, 'update shops set auto_approve = true where id = $1', [shop]);
+  await request(m, await at(monday, '15:20'), elif);
+  assert.deepEqual((await pushes()).lines, ['sahip: Yeni randevu']);
+  // elle yazılan randevu kimseye haber göndermez
+  await as(owner, `select add_manual_appointment($1, $2, $3::timestamp, 'Hasan')`, [elif, cut, `${monday} 18:00`]);
+  assert.equal((await pushes()).length, 0);
+});
+
+test('bildirim: süre uyarısı, yanıtsız istek ve hatırlatma vakti', async () => {
+  const m = await newUser('Deniz'), n = await newUser('Can');
+  await phone(owner, 'sahip'); await phone(m, 'bir'); await phone(n, 'yarim', 'remind_minutes = 30');
+  const a = await request(m, await at(monday, '09:00'), elif);
+  await pushes(); await tick();
+  assert.equal((await pushes()).length, 0, 'süre uyarısı erken');
+  await pool.query(`update appointments set created_at = now() - interval '11 min', respond_by = now() + interval '4 min 30 s' where id = $1`, [a.id]);
+  await tick(); await tick();
+  assert.deepEqual((await pushes()).lines, ['sahip: Yanıt için 5 dakikan kaldı']);
+  await pool.query(`update appointments set respond_by = now() where id = $1`, [a.id]);
+  await tick();
+  assert.deepEqual((await pushes()).lines, ['bir: Kuaförden yanıt gelmedi']);
+
+  // ikisi de 58 dakika sonra: yalnız 1 saat isteyene hatırlatılır
+  const book = async (u, staff, mins) => {
+    const r = await request(u, await at(monday, '16:00'), staff);
+    await as(owner, 'select decide_appointment($1, true)', [r.id]);
+    await pool.query(`update appointment_events set created_at = now() - interval '3 hours' where appointment_id = $1`, [r.id]);
+    await pool.query(`update appointments set during = tstzrange(now() + make_interval(mins => $2), now() + make_interval(mins => $2 + 40)) where id = $1`, [r.id, mins]);
+    return r.id;
+  };
+  const x = await book(m, elif, 58), y = await book(n, ayse, 58);
+  await pushes(); await tick();
+  const out = await pushes();
+  assert.deepEqual(out.lines, ['bir: 1 saat sonra randevun var']);
+  assert.equal(out[0].categoryId, 'reminder');
+  await tick();
+  assert.equal((await pushes()).length, 0);
+  await pool.query(`update appointments set during = tstzrange(now() + interval '29 min', now() + interval '69 min') where id = $1`, [y]);
+  await tick();
+  assert.deepEqual((await pushes()).lines, ['yarim: 30 dakika sonra randevun var']);
+  // hatırlatma vaktinden sonra onaylanan ve hatırlatması kapalı olan
+  await pool.query('delete from private.push_queue');
+  await pool.query(`update appointment_events set created_at = now() where appointment_id = $1 and status = 'approved'`, [y]);
+  await as(m, 'update push_devices set remind_minutes = 0');
+  await tick();
+  assert.equal((await pushes()).length, 0);
+  assert.ok(x);
+});
+
+test('bildirim: ayar, izin, hesap değişimi ve gönderim hatası', async () => {
+  const m = await newUser('Deniz'), other = await newUser('Başka');
+  const d = await phone(owner, 'sahip', 'on_request = false');
+  await request(m, await at(monday, '09:00'), elif);
+  assert.equal((await pushes()).length, 0, 'kapatılan bildirim gitti');
+  assert.equal((await as(other, 'select * from push_devices')).length, 0);
+  assert.equal((await as(other, 'update push_devices set on_request = true returning id')).length, 0);
+  await denied(as(other, `insert into push_devices (user_id, token, platform) values ($1, 'ExponentPushToken[x]', 'ios')`, [other]));
+  await denied(as(owner, 'update push_devices set user_id = $1', [other]));
+  await denied(as(null, 'select * from push_devices'));
+  await denied(as(null, `select register_device('ExponentPushToken[x]', 'ios')`));
+  for (const u of [owner, null]) {
+    await denied(as(u, 'select push_claim()'));
+    await denied(as(u, `select push_done('{}')`));
+    await denied(as(u, 'select * from private.push_queue'));
+    await denied(as(u, 'select private.push_tick()'));
+  }
+  await assert.rejects(as(owner, `select register_device('uydurma', 'ios')`), (e) => e.code === '23514');
+
+  // aynı telefona başka hesapla girilince eski hesabın haberleri oraya düşmez
+  const moved = await phone(other, 'sahip');
+  assert.notEqual(moved.id, d.id);
+  assert.equal(moved.on_request, true);
+  assert.equal((await as(owner, 'select 1 from push_devices')).length, 0);
+
+  // Expo hata verirse sırada kalır, 2 dakika sonra yeniden denenir; silinmiş uygulamanın kaydı düşer
+  await phone(owner, 'eski'); await phone(owner, 'yeni');
+  await request(m, await at(monday, '10:20'), elif);
+  await assert.rejects(pushes(async () => { throw new Error('Expo 500'); }));
+  assert.equal((await pushes()).length, 0);
+  await pool.query(`update private.push_queue set claimed_at = now() - interval '3 min'`);
+  await pushes(async (l) => l.map((x) => x.to.includes('eski') ? { status: 'error', details: { error: 'DeviceNotRegistered' } } : { status: 'ok' }));
+  assert.deepEqual((await as(owner, 'select token from push_devices')).map((r) => r.token), ['ExponentPushToken[yeni]']);
+  await pool.query(`update private.push_queue set claimed_at = now() - interval '3 min'`);
+  assert.equal((await pushes()).length, 0);
+  assert.equal(typeof message, 'function');
 });

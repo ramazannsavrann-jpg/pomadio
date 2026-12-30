@@ -5,6 +5,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import pg from 'pg';
+import { deliver } from '../supabase/functions/push/messages.ts';
 
 const admin = process.env.PGURL ?? 'postgres://postgres@127.0.0.1:54329/postgres';
 const url = new URL(admin); url.pathname = '/pomadio_dev';
@@ -21,6 +22,21 @@ const rest = spawn(process.env.POSTGREST ?? 'postgrest', [], { stdio: 'inherit',
 process.on('exit', () => rest.kill());
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit());
 
+// Bildirimler gerçek telefona gitmez: burada toplanır, denemeler /bildirimler adresinden okur
+const pushed = [];
+const beat = async () => {
+  try {
+    await db.query('select private.push_tick()');
+    await deliver({
+      claim: async () => (await db.query('select *, local_day::text, today::text from push_claim()')).rows.map((x) => ({ ...x, id: Number(x.id) })),
+      done: async (a, b) => { await db.query('select push_done($1, $2)', [a, b]); },
+      post: async (m) => { pushed.push(...m); return m.map(() => ({ status: 'ok' })); },
+    });
+  } catch (e) { console.error('bildirim', e.message); }
+  setTimeout(beat, 700);
+};
+beat();
+
 const users = new Map();
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
 const session = (u) => {
@@ -31,6 +47,7 @@ createServer(async (req, res) => {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, prefer, x-client-info, accept-profile, content-profile, x-supabase-api-version', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
   if (req.method === 'OPTIONS') return res.writeHead(204, cors).end();
   const send = (code, body) => res.writeHead(code, { ...cors, 'content-type': 'application/json' }).end(JSON.stringify(body));
+  if (req.url === '/bildirimler') return send(200, pushed);
   if (req.url.startsWith('/rest/v1')) {
     const headers = { ...req.headers, host: '127.0.0.1' };
     if (headers.authorization === 'Bearer yerel') delete headers.authorization;

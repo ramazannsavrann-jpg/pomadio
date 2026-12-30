@@ -32,7 +32,7 @@
 - Takvimden tarih seçme (`lib/calendar.tsx`): müşteri 60 gün ileriye, dükkan sahibi 7 ile 180 gün arasında ayarlar.
 - Dükkan ayarlarına adres, telefon eklendi.
 - 1 Ocak 2027'ye kadar gönderimler `[skip ci]` ile yapılır, testler yerelde çalışır (GitHub dakikası doldu). 1 Ocak'ta bir kez CI çalıştır.
-- Eksik: bildirim ve hatırlatma, hesap silme (mağaza şartı), 6 dil, abonelik, uygulama simgesi.
+- Eksik: hesap silme (mağaza şartı), 6 dil, abonelik, uygulama simgesi.
 
 ## 30.12.2026, akşam
 
@@ -48,3 +48,11 @@
 - Yerelde karekodlu deneme için derlerken `EXPO_PUBLIC_LINK_BASE=http://127.0.0.1:54340` verilir.
 - Denenmedi: gerçek telefonda konum izni ve yazdırma ekranı.
 - Karekodun çalışması için site adresi ve sunucu gerekiyor.
+
+## 30.12.2026, bildirimler
+
+- Sıra, zamanlama, gönderici ve ekranlar yazıldı: `20261230210000_bildirim.sql`, `supabase/functions/push`, `lib/push.tsx`, `app/notifications.tsx`.
+- `dev/sunucu.mjs` bildirimleri gerçek telefona göndermez, `/bildirimler` adresinde toplar. Tarayıcı denemesi `EXPO_PUBLIC_FAKE_PUSH=1` ile derlenir.
+- Sunucu açılınca: işlevi yükle, `PUSH_KEY` ver, `supabase/zamanlayici.sql` çalıştır.
+- Gerçek telefonda deneme için: Expo proje kimliği (`extra.eas.projectId`), Android için Firebase anahtarı, iPhone için Apple bildirim anahtarı.
+- Denenmedi: gerçek telefona bildirim düşmesi, bildirimdeki düğmeler, `supabase/functions/push/index.ts` ve `zamanlayici.sql`.

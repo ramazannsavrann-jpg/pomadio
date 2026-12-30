@@ -43,6 +43,15 @@
           "locationFullAccuracyPermission": false,
           "motionUsagePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#A83E66",
+          "defaultChannel": "default",
+          "mode": "production"
+        }
       ]
     ]
   }

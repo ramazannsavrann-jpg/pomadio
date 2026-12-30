@@ -28,6 +28,15 @@ const open = async () => {
   return { p, b, shot: (n) => p.waitForTimeout(350).then(() => p.screenshot({ path: `${shots}/${n}.png` })) };
 };
 const step = (s) => console.log('✓', s);
+const pushes = async (title) => { // gelene kadar en çok 5 saniye bekler
+  for (let i = 0; i < 25; i++) {
+    const hit = (await (await fetch('http://127.0.0.1:54331/bildirimler')).json()).filter((m) => m.title === title);
+    if (hit.length) return hit;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`bildirim gelmedi: ${title}`);
+};
+const tap = (p, action, data) => p.evaluate((detail) => window.dispatchEvent(new CustomEvent('pomadio-push', { detail })), { action, data });
 
 const db = new pg.Client(process.env.DEVDB ?? 'postgres://postgres@127.0.0.1:54329/pomadio_dev');
 await db.connect();
@@ -74,7 +83,10 @@ try {
   await b('Randevu iste').click();
   await p.getByText('Onay bekleniyor').filter({ visible: true }).waitFor();
   await p.getByText(/En geç .* saatinde yanıt gelir/).waitFor();
+  await p.getByText('Yanıt gelince haber verelim mi?').waitFor();
   await shot('m3-bekliyor');
+  await b('Haber ver').click();
+  await p.getByText('Yanıt gelince haber verelim mi?').waitFor({ state: 'detached' });
   step('saat seçti, hesap açınca seçimi korundu, istek gitti');
 
   const [wait] = await ok(o.rpc('agenda', { p_shop: shop.id, p_day: null }));
@@ -158,11 +170,23 @@ try {
 
   await b('Geri').click();
   await b('Randevularım').click();
+  const [note] = await pushes(`${name} onayladı`);
+  assert.match(note.body, / 16:40, Kemal ile saç$/);
+  await b('Bildirimler').click();
+  await b('Randevumu hatırlat: 30 dk önce').click();
+  await p.locator('[aria-label="Randevumu hatırlat: 30 dk önce"][aria-selected="true"]').waitFor();
+  await shot('b3-musteri-ayar');
+  await tap(p, 'default', note.data);
+  await p.getByText('Randevun tamamlandı').filter({ visible: true }).waitFor();
+  await b('Geri').click(); await b('Geri').click();
+  assert.equal((await db.query(`select remind_minutes from push_devices d join profiles f on f.id = d.user_id where full_name = 'Deniz Yılmaz'`)).rows[0].remind_minutes, 30);
+  step('bildirim geldi, dokununca randevu açıldı, hatırlatma ayarı kaydedildi');
   await p.getByText('tamamlandı', { exact: false }).waitFor();
   await shot('m8-randevularim');
   await b('Çıkış yap').click();
   await p.getByText('Senin kuaförün').filter({ visible: true }).waitFor();
   assert.equal(await b('Randevularım').count(), 0);
+  assert.equal((await db.query(`select 1 from push_devices d join profiles f on f.id = d.user_id where full_name = 'Deniz Yılmaz'`)).rowCount, 0, 'çıkınca telefon kaydı silinmedi');
   step('randevularım ve çıkış; kuaför seçimi telefonda kaldı');
 
   // Dükkan yayından kalkarsa

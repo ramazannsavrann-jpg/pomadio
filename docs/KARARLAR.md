@@ -53,3 +53,17 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 - İlk 4 adım bitmeden dükkan müşteriye görünmez. Bunu veritabanı korur (`shops_ready`, `complete_setup_step`), istemciye bırakılmaz.
 - Dükkan konumu isteğe bağlıdır, yalnız düğmeye basınca bir kez alınır; 100 metreden kaba konum kaydedilmez.
 - Karekodun adresi `EXPO_PUBLIC_LINK_BASE` ile gelir. Boşsa karekod gösterilmez: yanlış kod dükkanın duvarında kalır.
+
+## Bildirimler (30.12.2026, Ramazan)
+
+- Kuaföre: yeni istek, süre bitmeden 5 dakika önce uyarı, müşteri iptali. Dükkan sahibine ve randevunun çalışanına gider.
+- Müşteriye: yanıt, kuaförün iptali, hatırlatma (30 dakika, 1 saat ya da kapalı; başlangıç 1 saat). Reklam bildirimi yok.
+- İzin ilk açılışta sorulmaz: müşteriye ilk isteğinde, kuaföre kurulumdan sonra sorulur.
+- Ayarlar telefona aittir (`push_devices`). `appointments.reminder_minutes` artık kullanılmaz.
+- Bildirimdeki "Onayla" uygulamayı açar ve onayı kendisi verir: uygulama kapalıyken arka planda çalıştırmak iPhone'da olmuyor.
+- Gönderim Expo'nun ücretsiz servisiyledir. Metin `supabase/functions/push/messages.ts` içinde, uygulamanın kendi metinlerinden kurulur.
+
+## Sunucu ve site (30.12.2026)
+
+- Tanıtım ve karekod sayfası için Ramazan'ın önerisi: aisaasavran.com/uygulamalar/pomadio. Uygulama alt klasörde açılacağı için derlemede `baseUrl` gerekir.
+- Veritabanı kararı uygulama gerçek telefonda denenmeye hazır olunca verilir. Supabase ücretsiz planında yer yok (en çok 2 açık proje). Seçenekler Ramazan'a sorulmadan ücretli hizmet açılmaz.

@@ -1,12 +1,13 @@
 import { Redirect, router } from 'expo-router';
 import { useCustomer } from '../lib/customer';
+import { usePush } from '../lib/push';
 import { useSession } from '../lib/session';
-import { supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
 import { Btn, ErrorBox, Loading, Screen, STEPS } from '../lib/ui';
 
 export default function Home() {
   const { session, shop, isOwner, loading, failed, reload } = useSession();
+  const { logout } = usePush();
   const { ready, mode, slug, set } = useCustomer();
   if (!ready || loading) return <Loading />;
   if (shop) return <Redirect href={isOwner && shop.setup_step < STEPS ? '/setup' : '/agenda'} />;
@@ -18,7 +19,7 @@ export default function Home() {
         <Btn title={t.newShop} onPress={() => router.push('/new-shop')} />
         <Btn tone="plain" title={t.joinWithCode} onPress={() => router.push('/join')} />
         <Btn tone="plain" title={t.iAmCustomer} onPress={() => set({ mode: 'customer' })} />
-        <Btn tone="plain" title={t.logout} onPress={() => supabase.auth.signOut()} />
+        <Btn tone="plain" title={t.logout} onPress={logout} />
       </Screen>
     );
   }

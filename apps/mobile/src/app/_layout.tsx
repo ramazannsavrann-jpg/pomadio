@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CustomerProvider, useCustomer } from '../lib/customer';
 import { SessionProvider, useSession } from '../lib/session';
+import { PushProvider } from '../lib/push';
 import { UpdateBar } from '../lib/updates';
 import { Theme } from '../lib/theme';
 import { Loading } from '../lib/ui';
@@ -14,7 +15,7 @@ import { Loading } from '../lib/ui';
 export default function Layout() {
   return (
     <SafeAreaProvider>
-      <SessionProvider><CustomerProvider><Shell /></CustomerProvider></SessionProvider>
+      <SessionProvider><PushProvider><CustomerProvider><Shell /></CustomerProvider></PushProvider></SessionProvider>
     </SafeAreaProvider>
   );
 }
@@ -52,6 +53,7 @@ function Routes() {
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="visit/[id]" />
         <Stack.Screen name="visits" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="rate/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!!shop}>

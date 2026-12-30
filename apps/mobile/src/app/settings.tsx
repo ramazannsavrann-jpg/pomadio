@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { Bar } from '../lib/bar';
 import { useLoad } from '../lib/data';
+import { usePush } from '../lib/push';
 import { useSession, useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
@@ -18,6 +19,7 @@ const Go = ({ title, to }: { title: string; to: Href }) => (
 export default function Settings() {
   const shop = useShop();
   const { isOwner, reload } = useSession();
+  const { supported, logout } = usePush();
   const { error, act } = useAction();
   const { data: mine } = useLoad(async () =>
     isOwner ? null : (await run(supabase.rpc('scores', { p_shop: shop.id })) as Score[]).find((s) => s.staff_id) ?? null, [shop.id, isOwner]);
@@ -34,17 +36,21 @@ export default function Settings() {
           <Go title={t.hours} to="/hours" />
           <Go title={t.addressTitle} to="/address" />
           <Go title={t.myQr} to="/share" />
+          {supported && <Go title={t.notifications} to="/notifications" />}
         </View>
         <Card style={{ paddingVertical: 10, gap: 0 }}>
           <Toggle title={t.staffChoice} on={shop.staff_choice} onChange={(staff_choice) => set({ staff_choice })} />
           <Toggle title={t.autoApprove} on={shop.auto_approve} onChange={(auto_approve) => set({ auto_approve })} />
         </Card>
-      </> : mine && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1 }}><Txt kind="h2">{t.myScore}</Txt><Txt kind="soft">{t.myScoreSub}</Txt></View>
-          <Points s={mine} />
-        </View>)}
-      <Btn tone="plain" title={t.logout} onPress={() => supabase.auth.signOut()} />
+      </> : <>
+        {mine && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1 }}><Txt kind="h2">{t.myScore}</Txt><Txt kind="soft">{t.myScoreSub}</Txt></View>
+            <Points s={mine} />
+          </View>)}
+        {supported && <View><Go title={t.notifications} to="/notifications" /></View>}
+      </>}
+      <Btn tone="plain" title={t.logout} onPress={logout} />
     </Screen>
   );
 }

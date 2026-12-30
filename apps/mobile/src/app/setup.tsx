@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import { usePush } from '../lib/push';
 import { setupRoutes } from '../lib/setup';
 import { useShop } from '../lib/session';
-import { supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
 import { useC } from '../lib/theme';
 import { Btn, Icon, Row, Screen, Txt } from '../lib/ui';
@@ -16,7 +16,7 @@ export default function Setup() {
     <Screen title={t.setupTitle} sub={t.setupSub}
       top={<View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Txt kind="h2" style={{ flex: 1 }}>{t.appName}</Txt>
-        <Btn small tone="plain" title={t.logout} onPress={() => supabase.auth.signOut()} />
+        <Btn small tone="plain" title={t.logout} onPress={usePush().logout} />
       </View>}
       footer={<Btn title={done ? t.next : t.start} onPress={() => go(done)} />}>
       <View>

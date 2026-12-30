@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Bar } from '../lib/bar';
 import { Calendar } from '../lib/calendar';
 import { useLoad } from '../lib/data';
 import { addDays, dayLabel, timeIn, todayIn } from '../lib/day';
+import { AskPush } from '../lib/push';
 import { useSession, useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { serviceName, t } from '../lib/texts';
@@ -20,7 +21,9 @@ export default function Agenda() {
   const shop = useShop();
   const { isOwner, session } = useSession();
   const today = todayIn(shop.timezone);
-  const [day, setDay] = useState(today);
+  const from = useLocalSearchParams<{ day?: string; at?: string }>(); // bildirimden gelince randevunun günü açılır
+  const [day, setDay] = useState(from.day ?? today);
+  useEffect(() => { if (from.day) setDay(from.day); }, [from.day, from.at]);
   const [only, setOnly] = useState<string | null>(null);
   const [open, setOpen] = useState<AgendaItem | null>(null);
   const [picking, setPicking] = useState(false);
@@ -86,6 +89,7 @@ export default function Agenda() {
         <Round main icon="plus" label={t.addAppointment} onPress={() => router.push(`/manual?day=${day}`)} />
       </View>}>
       <ErrorBox text={error ?? loadError} onRetry={loadError ? reload : undefined} />
+      <AskPush title={t.askShop} sub={t.askShopSub} />
 
       {waiting.length > 1 && <Txt kind="strong">{t.requests(waiting.length)}</Txt>}
       <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 14 } : { gap: 12 }}>

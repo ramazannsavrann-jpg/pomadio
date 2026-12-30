@@ -27,6 +27,15 @@ const open = async () => {
   return { p, b, shot: (n) => p.waitForTimeout(350).then(() => p.screenshot({ path: `${shots}/${n}.png` })) };
 };
 const step = (s) => console.log('✓', s);
+const pushes = async (title) => { // gelene kadar en çok 5 saniye bekler
+  for (let i = 0; i < 25; i++) {
+    const hit = (await (await fetch('http://127.0.0.1:54331/bildirimler')).json()).filter((m) => m.title === title);
+    if (hit.length) return hit;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`bildirim gelmedi: ${title}`);
+};
+const tap = (p, action, data) => p.evaluate((detail) => window.dispatchEvent(new CustomEvent('pomadio-push', { detail })), { action, data });
 const pick = async (p, label, value, short) => {
   await p.getByRole('button', { name: `${label}:` }).last().click();
   if (!short) await p.getByLabel('Ara', { exact: true }).last().fill(value);
@@ -137,6 +146,10 @@ try {
   await p.goto('http://127.0.0.1:54340/');
   await p.getByRole('tab', { name: 'Müşteri' }).waitFor();
   step('5. adım: karekod ve paylaşma; kurulum bir daha açılmadı');
+  await p.getByText('Yeni istek gelince haber verelim mi?').waitFor();
+  await shot('b1-izin');
+  await b('Haber ver').click();
+  await p.getByText('Yeni istek gelince haber verelim mi?').waitFor({ state: 'detached' });
 
   await p.getByRole('tab', { name: 'Çalışan' }).click();
   await p.getByText('17 hizmet veriyor').nth(1).waitFor();
@@ -198,7 +211,12 @@ try {
   await b('Sonraki gün').click();
   await p.getByText('Hasan Bey').waitFor();
   await shot('10-istek');
-  await b('Onayla').click();
+  // Bildirimdeki "Onayla" düğmesi uygulamayı açar ve onayı kendisi verir
+  const [note] = await pushes('Yeni randevu isteği');
+  assert.match(note.body, /^Deniz Müşteri, dip boya\n.*, Ayşe\n\d\d:\d\d olmadan yanıtla$/);
+  await p.getByRole('tab', { name: 'Dükkan' }).click();
+  await tap(p, 'approve', note.data);
+  await p.getByRole('tab', { name: 'Randevu', selected: true }).waitFor();
   await p.getByText(/^Yeni istek/).waitFor({ state: 'detached' });
   await p.getByText('Deniz Müşteri').waitFor();
   await shot('11-gun');
@@ -230,6 +248,11 @@ try {
   await p.getByRole('button', { name: 'Ara: Hasan Bey' }).waitFor();
   await shot('16-musteriler');
   await p.getByRole('tab', { name: 'Dükkan' }).click();
+  await b('Bildirimler').click();
+  await p.getByRole('switch', { name: 'Müşteri iptal etti', checked: true }).click();
+  await p.getByRole('switch', { name: 'Müşteri iptal etti', checked: false }).waitFor();
+  await shot('b2-ayar');
+  await b('Geri').click();
   await b('Çalışma saatleri').click();
   await p.getByRole('button', { name: 'Bir gün kapat:' }).click();
   await p.getByRole('button', { name: /Pazartesi$/ }).last().click();

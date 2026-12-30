@@ -4,6 +4,7 @@ import { Linking, View } from 'react-native';
 import { useLoad } from '../../lib/data';
 import { dayLabel, timeIn, todayIn } from '../../lib/day';
 import { Address } from '../../lib/place';
+import { AskPush } from '../../lib/push';
 import { run, supabase } from '../../lib/supabase';
 import { money, serviceName, showPrices, t } from '../../lib/texts';
 import { useC } from '../../lib/theme';
@@ -38,6 +39,7 @@ export default function VisitPage() {
         </View>
       </View>
       {v.status === 'pending' && <Card><Txt style={{ fontSize: 17, lineHeight: 25 }}>{t.answerBy(timeIn(v.respond_by!, v.timezone))}</Txt></Card>}
+      {live && <AskPush title={t.askCustomer} sub={t.askCustomerSub} />}
       <View>
         {[[t.withWho, v.staff_name], [t.what, what], [t.length, `${v.minutes} ${t.min}`], ...(showPrices && v.price != null ? [[t.payAtShop, money(v.price)]] : [])].map(([a, b]) => (
           <Row key={a}><Txt kind="soft" style={{ flex: 1, fontSize: 17 }}>{a}</Txt><Txt kind="strong" style={{ fontSize: 17 }}>{b}</Txt></Row>))}

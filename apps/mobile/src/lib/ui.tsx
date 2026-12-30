@@ -166,11 +166,15 @@ export function Check({ title, right, on, onPress, last }: { title: string; righ
   );
 }
 
-export function Toggle({ title, on, onChange }: { title: string; on: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ title, sub, on, onChange, line }: { title: string; sub?: string; line?: boolean; on: boolean; onChange: (v: boolean) => void }) {
   const C = useC();
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={title} aria-checked={on} onPress={() => onChange(!on)} style={s.toggle}>
-      <Txt kind="strong" style={{ flex: 1 }}>{title}</Txt>
+    <Pressable accessibilityRole="switch" accessibilityLabel={title} aria-checked={on} onPress={() => onChange(!on)}
+      style={[s.toggle, line && { minHeight: 76, borderBottomWidth: 1.5, borderBottomColor: C.line }]}>
+      <View style={{ flex: 1 }}>
+        <Txt kind="strong" style={sub ? { fontSize: 18, lineHeight: 24 } : undefined}>{title}</Txt>
+        {sub && <Txt kind="soft">{sub}</Txt>}
+      </View>
       <View style={[s.track, { backgroundColor: on ? C.act : C.off }, on && { alignItems: 'flex-end' }]}><View style={[s.knob, { backgroundColor: on ? C.actInk : C.bg }]} /></View>
     </Pressable>
   );
