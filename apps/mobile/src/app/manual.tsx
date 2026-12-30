@@ -7,18 +7,17 @@ import { useSession, useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { serviceName, t } from '../lib/texts';
 import type { Service, Staff } from '../lib/types';
-import { Btn, Chip, ErrorBox, Field, Loading, Screen, Select, Txt, useAction } from '../lib/ui';
-
-const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
+import { Btn, Chip, ErrorBox, Field, Loading, Round, Screen, Select, TinPick, Txt, useAction } from '../lib/ui';
 
 export default function Manual() {
   const shop = useShop();
   const { isOwner, session } = useSession();
   const today = todayIn(shop.timezone);
-  const [day, setDay] = useState(useLocalSearchParams<{ day?: string }>().day ?? today);
-  const [staff, setStaff] = useState<string | null>(null);
+  const from = useLocalSearchParams<{ day?: string; time?: string; staff?: string }>();
+  const [day, setDay] = useState(from.day ?? today);
+  const [staff, setStaff] = useState<string | null>(from.staff ?? null);
   const [service, setService] = useState<string | null>(null);
-  const [time, setTime] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(from.time ?? null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const { busy, error, act } = useAction();
@@ -48,28 +47,29 @@ export default function Manual() {
     router.back();
   });
 
+  const labels = offered.map((x) => `${serviceName(x)}, ${x.minutes} ${t.min}`);
+  const move = (n: number) => { const d = addDays(day, n); if (d >= today) { setDay(d); setTime(null); } };
+
   return (
-    <Screen back title={t.manualTitle}
-      footer={<><ErrorBox text={error} /><Btn title={t.saveAppointment} busy={busy} disabled={!who || !what || !time || !name.trim()} onPress={save} /></>}>
-      {data.people.length > 1 && <>
-        <Txt kind="strong">{t.who}</Txt>
-        <View style={wrap}>{data.people.map((p) => <Chip key={p.id} title={p.name} on={p.id === who?.id} onPress={() => { setStaff(p.id); setTime(null); }} />)}</View>
-      </>}
-      <Txt kind="strong">{t.what}</Txt>
-      <View style={wrap}>{offered.map((s) => <Chip key={s.id} title={`${serviceName(s)}, ${s.minutes} ${t.min}`} on={s.id === what?.id} onPress={() => { setService(s.id); setTime(null); }} />)}</View>
-      {offered.length === 0 && <Txt kind="soft">{t.noServices}</Txt>}
-      <Txt kind="strong">{t.day}</Txt>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Chip title="‹" on={false} style={{ width: 50 }} onPress={() => { if (day > today) { setDay(addDays(day, -1)); setTime(null); } }} />
-        <Txt kind="h2" style={{ flex: 1, textAlign: 'center' }}>{day === today ? t.today : dayLabel(day)}</Txt>
-        <Chip title="›" on={false} style={{ width: 50 }} onPress={() => { setDay(addDays(day, 1)); setTime(null); }} />
-      </View>
-      <Txt kind="strong">{t.time}</Txt>
-      {slots?.length === 0 && <Txt kind="soft">{t.noSlot}</Txt>}
-      <View style={wrap}>{slots?.map((x) => <Chip key={x} title={x} on={x === time} onPress={() => setTime(x)} style={{ minWidth: 74 }} />)}</View>
-      <Select label={t.otherTime} value={time && !slots?.includes(time) ? time : null} options={quarterHours} onChange={setTime} />
+    <Screen back title={t.manualTitle} sub={t.manualSub}
+      footer={<><ErrorBox text={error} /><Btn title={t.saveAppointment} detail={who && time ? `${who.name}, ${time}` : undefined} busy={busy}
+        disabled={!who || !what || !time || !name.trim()} onPress={save} /></>}>
       <Field label={t.customerName} value={name} onChangeText={setName} maxLength={80} />
       <Field label={t.phoneOptional} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={24} />
+      {data.people.length > 1 && <TinPick people={data.people} value={who?.id} onPick={(id) => { setStaff(id); setTime(null); }} />}
+      {offered.length === 0 ? <Txt kind="soft">{t.noServices}</Txt>
+        : <Select label={t.what} value={what ? labels[offered.indexOf(what)] : null} options={labels}
+          onChange={(v) => { setService(offered[labels.indexOf(v)].id); setTime(null); }} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Round icon="back" label={t.prevDay} onPress={() => move(-1)} />
+        <Txt kind="strong" style={{ flex: 1, textAlign: 'center', fontSize: 18 }}>{day === today ? t.today : dayLabel(day)}</Txt>
+        <Round icon="next" label={t.nextDay} onPress={() => move(1)} />
+      </View>
+      {slots?.length === 0 && <Txt kind="soft">{t.noSlot}</Txt>}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {slots?.map((x) => <Chip key={x} big title={x} on={x === time} onPress={() => setTime(x)} style={{ flexBasis: '30%', maxWidth: '32%', flexGrow: 1 }} />)}
+      </View>
+      <Select label={t.otherTime} value={time && !slots?.includes(time) ? time : null} options={quarterHours} onChange={setTime} />
     </Screen>
   );
 }

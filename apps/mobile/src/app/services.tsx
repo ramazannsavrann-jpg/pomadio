@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useLoad } from '../lib/data';
 import { useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { serviceName, t } from '../lib/texts';
 import type { Audience, CatalogItem, Service } from '../lib/types';
-import { Btn, Card, Check, Chip, ErrorBox, Field, Loading, Screen, Select, Sheet, useAction } from '../lib/ui';
+import { Btn, Check, ErrorBox, Field, Loading, Screen, Segment, Select, Sheet, useAction } from '../lib/ui';
 
 type Row = { key: string; id?: string; code: string | null; custom_name: string | null; audience: Audience; minutes: number; on: boolean; sort: number; changed?: boolean };
 const lengths = Array.from({ length: 48 }, (_, i) => `${(i + 1) * 5} ${t.min}`);
@@ -60,16 +60,13 @@ export default function Services() {
     <Screen back={!first} title={t.servicesTitle} sub={t.servicesSub}
       footer={<><ErrorBox text={error} /><Btn title={`${t.save} (${t.selected(count)})`} busy={busy} disabled={!count} onPress={save} /></>}>
       {shop.kind === 'both' && (
-        <View style={s.tabs}>
-          <Chip style={{ flex: 1 }} title={t.womenServices} on={tab === 'women'} onPress={() => setTab('women')} />
-          <Chip style={{ flex: 1 }} title={t.menServices} on={tab === 'men'} onPress={() => setTab('men')} />
-        </View>)}
-      <Card style={{ paddingVertical: 2, gap: 0 }}>
+        <Segment value={tab} onChange={setTab} options={[['women', t.womenServices], ['men', t.menServices]]} />)}
+      <View>
         {list.map((r, i) => (
           <Check key={r.key} title={serviceName(r)} on={r.on} last={i === list.length - 1} onPress={() => set(r.key, { on: !r.on })}
             right={r.on && <Select small label={serviceName(r)} value={`${r.minutes} ${t.min}`} options={lengths}
               onChange={(v) => set(r.key, { minutes: parseInt(v, 10) })} />} />))}
-      </Card>
+      </View>
       <Btn tone="plain" title={t.ownService} onPress={() => setAdding(true)} />
       <Sheet open={adding} onClose={() => setAdding(false)} title={t.ownService}>
         <Field label={t.serviceName} value={custom} onChangeText={setCustom} maxLength={60} autoFocus />
@@ -78,4 +75,3 @@ export default function Services() {
     </Screen>
   );
 }
-const s = StyleSheet.create({ tabs: { flexDirection: 'row', gap: 8 } });

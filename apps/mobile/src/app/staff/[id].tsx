@@ -6,13 +6,13 @@ import { useShop } from '../../lib/session';
 import { run, supabase } from '../../lib/supabase';
 import { serviceName, t } from '../../lib/texts';
 import type { Service, Staff } from '../../lib/types';
-import { Btn, Card, Check, ErrorBox, Field, Loading, Screen, Toggle, Txt, useAction } from '../../lib/ui';
+import { Btn, Card, Check, Chip, ErrorBox, Field, Loading, Screen, Tin, Toggle, Txt, useAction } from '../../lib/ui';
 
 type Form = { staff: Staff; services: Service[]; picked: Set<string> };
 
 export default function StaffPage() {
   const shop = useShop();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, i } = useLocalSearchParams<{ id: string; i?: string }>();
   const [code, setCode] = useState<string | null>(null);
   const [dirty, setDirty] = useState<Form | null>(null); // saat ekranından dönünce yazılanlar silinmesin
   const { busy, error, act } = useAction();
@@ -47,26 +47,25 @@ export default function StaffPage() {
   });
 
   return (
-    <Screen back title={staff.name || t.staffName}
+    <Screen back title={staff.name || t.staffName} sub={t.giving(picked.size)} head={<Tin name={staff.name || '?'} i={Number(i ?? 0)} size={52} />}
       footer={<><ErrorBox text={error} /><Btn title={t.save} busy={busy} disabled={!staff.name.trim()} onPress={() => act(async () => { await store(); router.back(); })} /></>}>
-      <Field label={t.staffName} value={staff.name} onChangeText={(name) => set({ name })} maxLength={60} />
-      <View>
-        <Txt kind="h2">{t.staffServices}</Txt>
-        <Txt kind="soft">{t.staffServicesSub}</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Txt style={{ flex: 1, fontSize: 17 }}>{t.staffServices}</Txt>
+        <Chip on={false} title={all ? t.clearAll : t.selectAll} onPress={() => pick(all ? new Set() : new Set(services.map((s) => s.id)))} />
       </View>
-      <Btn small tone="plain" title={all ? t.clearAll : t.selectAll} onPress={() => pick(all ? new Set() : new Set(services.map((s) => s.id)))} />
       {(['women', 'men'] as const).map((a) => {
         const list = services.filter((s) => s.audience === a);
         return list.length > 0 && (
-          <Card key={a} style={s.list}>
-            {shop.kind === 'both' && <Txt kind="strong" style={{ paddingTop: 12 }}>{a === 'women' ? t.womenServices : t.menServices}</Txt>}
+          <View key={a}>
+            {shop.kind === 'both' && <Txt kind="h2" style={{ paddingTop: 6 }}>{a === 'women' ? t.womenServices : t.menServices}</Txt>}
             {list.map((x, i) => <Check key={x.id} title={serviceName(x)} on={picked.has(x.id)} last={i === list.length - 1} onPress={() => flip(x.id)}
               right={<Txt kind="soft">{x.minutes} {t.min}</Txt>} />)}
-          </Card>);
+          </View>);
       })}
+      <Field label={t.staffName} value={staff.name} onChangeText={(name) => set({ name })} maxLength={60} />
       <Card style={s.list}>
         <Toggle title={t.ownHours} on={ownHours} onChange={toggleHours} />
-        {ownHours && <Btn small tone="plain" title={t.ownHoursEdit} onPress={editHours} style={{ marginBottom: 12 }} />}
+        {ownHours && <Btn small tone="line" title={t.ownHoursEdit} onPress={editHours} style={{ marginBottom: 12 }} />}
         <Toggle title={t.working} on={staff.active} onChange={(active) => set({ active })} />
       </Card>
       <Card>
@@ -76,13 +75,13 @@ export default function StaffPage() {
           {code ? <>
             <Txt selectable style={s.code}>{code}</Txt>
             <Btn small title={t.shareCode} onPress={() => { Share.share({ message: t.inviteText(shop.name, code) }).catch(() => {}); }} />
-          </> : <Btn small tone="plain" title={t.makeCode} busy={busy} onPress={() => act(async () => setCode(await run(supabase.rpc('create_staff_invite', { p_staff: id })) as string))} />}
+          </> : <Btn small tone="line" title={t.makeCode} busy={busy} onPress={() => act(async () => setCode(await run(supabase.rpc('create_staff_invite', { p_staff: id })) as string))} />}
         </>}
       </Card>
     </Screen>
   );
 }
 const s = StyleSheet.create({
-  list: { paddingVertical: 2, gap: 0 },
-  code: { fontSize: 28, lineHeight: 36, fontWeight: '800', letterSpacing: 2 },
+  list: { paddingVertical: 10, gap: 0 },
+  code: { fontSize: 28, lineHeight: 36, letterSpacing: 2 },
 });

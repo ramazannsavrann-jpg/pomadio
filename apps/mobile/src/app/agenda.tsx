@@ -1,19 +1,23 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Bar } from '../lib/bar';
 import { useLoad } from '../lib/data';
 import { addDays, dayLabel, timeIn, todayIn } from '../lib/day';
-import { useShop } from '../lib/session';
+import { useSession, useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { serviceName, t } from '../lib/texts';
-import type { AgendaItem } from '../lib/types';
-import { Btn, C, Card, Chip, ErrorBox, Screen, Sheet, Txt, useAction } from '../lib/ui';
+import { useC, useWide } from '../lib/theme';
+import type { AgendaItem, FreeRange, Staff } from '../lib/types';
+import { Btn, Chip, ErrorBox, Round, Screen, Sheet, Tin, Txt, useAction } from '../lib/ui';
 
 const what = (a: AgendaItem) => serviceName({ code: a.service_code, custom_name: a.service_name });
 
 export default function Agenda() {
+  const C = useC();
+  const wide = useWide();
   const shop = useShop();
+  const { isOwner, session } = useSession();
   const today = todayIn(shop.timezone);
   const [day, setDay] = useState(today);
   const [only, setOnly] = useState<string | null>(null);
@@ -22,14 +26,19 @@ export default function Agenda() {
   const { busy, error, act } = useAction();
   const { data, error: loadError, reload } = useLoad(async () => {
     const get = (p_day: string | null) => run(supabase.rpc('agenda', { p_shop: shop.id, p_day })) as Promise<AgendaItem[]>;
-    const [waiting, items] = await Promise.all([get(null), get(day)]);
-    return { day, waiting, items };
+    const [waiting, items, free, staff] = await Promise.all([
+      get(null), get(day),
+      run(supabase.rpc('free_ranges', { p_shop: shop.id, p_day: day })) as Promise<FreeRange[]>,
+      run(supabase.from('staff').select('*').eq('shop_id', shop.id).eq('active', true).order('sort').order('created_at')) as Promise<Staff[]>,
+    ]);
+    return { day, waiting, items, free, staff: isOwner ? staff : staff.filter((p) => p.user_id === session?.user.id) };
   }, [shop.id, day], 20_000);
 
   const waiting = data?.waiting ?? [];
-  const items = data?.day === day ? data.items : [];
-  const people = [...new Map(items.map((i) => [i.staff_id, i.staff_name]))];
-  const shown = only && people.some(([id]) => id === only) ? items.filter((i) => i.staff_id === only) : items;
+  const fresh = data?.day === day;
+  const staff = data?.staff ?? [];
+  const chosen = staff.find((p) => p.id === only)?.id ?? null;
+  const columns = wide && staff.length > 1 && !chosen;
 
   const decide = (id: string, ok: boolean) => act(async () => {
     try { await run(supabase.rpc('decide_appointment', { p_id: id, p_approve: ok })); } finally { await reload(); }
@@ -38,64 +47,84 @@ export default function Agenda() {
     if (await act(async () => { await run(supabase.rpc(fn, args)); await reload(); })) { setOpen(null); setSure(false); }
   };
 
+  /** Bir çalışanın ya da (boşsa) bütün dükkanın günü: randevular ve boş aralıklar saat sırasında */
+  const list = (who: string | null) => {
+    const items = data!.items.filter((i) => !who || i.staff_id === who);
+    const rows = [
+      ...items.map((a) => ({ key: a.id, at: a.starts, a, f: null })),
+      ...data!.free.filter((f) => f.staff_id === who).map((f) => ({ key: `bos-${f.starts}`, at: f.starts, a: null, f })),
+    ].sort((x, y) => x.at.localeCompare(y.at));
+    if (!rows.length) return <Txt kind="soft">{t.emptyDay}</Txt>;
+    return rows.map(({ key, at, a, f }) => (
+      <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Txt kind="strong" style={{ width: 52, fontSize: 17 }}>{at}</Txt>
+        {a ? (
+          <Pressable accessibilityRole="button" onPress={() => { setSure(false); setOpen(a); }}
+            style={{ flex: 1, minHeight: 60, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 8, justifyContent: 'center', backgroundColor: C.soft, borderWidth: 2, borderColor: a.status === 'pending' ? C.act : C.soft }}>
+            <Txt kind="strong" style={{ fontSize: 17 }}>{a.customer_name}</Txt>
+            <Txt kind="soft">{[what(a), who ? '' : a.staff_name, a.status === 'approved' ? '' : t[a.status]].filter(Boolean).join(', ')}</Txt>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${at} ${t.free}`}
+            onPress={() => router.push(`/manual?day=${day}&time=${f!.starts}${who ? `&staff=${who}` : ''}`)}
+            style={{ flex: 1, minHeight: 52, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 6, justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.mut }}>
+            <Txt kind="soft">{t.free}</Txt>
+            <Txt kind="soft" style={{ fontSize: 14, lineHeight: 18 }}>{t.freeUntil(f!.ends)}</Txt>
+          </Pressable>)}
+      </View>));
+  };
+
   return (
-    <Screen title={shop.name} bar={<Bar at="agenda" />}
-      footer={<Btn title={t.addAppointment} onPress={() => router.push(`/manual?day=${day}`)} />}>
+    <Screen title={day === today ? t.today : dayLabel(day).replace(/ \S+$/, '')} sub={day === today ? dayLabel(day) : dayLabel(day).split(' ').at(-1)}
+      max={columns ? 1200 : 640} bar={<Bar at="agenda" />}
+      right={<View style={{ flexDirection: 'row', gap: 8 }}>
+        <Round icon="back" label={t.prevDay} onPress={() => setDay(addDays(day, -1))} />
+        <Round icon="next" label={t.nextDay} onPress={() => setDay(addDays(day, 1))} />
+        <Round main icon="plus" label={t.addAppointment} onPress={() => router.push(`/manual?day=${day}`)} />
+      </View>}>
       <ErrorBox text={error ?? loadError} onRetry={loadError ? reload : undefined} />
 
-      {waiting.length > 0 && <Txt kind="h2">{t.requests(waiting.length)}</Txt>}
-      {waiting.map((a) => (
-        <View key={a.id} style={s.request}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Txt kind="h2">{a.customer_name}</Txt>
-              <Txt>{what(a)}, {a.minutes} {t.min}</Txt>
-              <Txt>{a.staff_name}</Txt>
+      {waiting.length > 1 && <Txt kind="strong">{t.requests(waiting.length)}</Txt>}
+      <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 14 } : { gap: 12 }}>
+        {waiting.map((a) => (
+          <View key={a.id} style={[{ backgroundColor: C.act, borderRadius: 32, padding: 20, gap: 14 }, wide && { width: 400 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Txt style={{ color: C.actInk }}>{t.newRequest}, {a.local_day === today ? t.today : dayLabel(a.local_day)}</Txt>
+                <Txt kind="h1" style={{ color: C.actInk, fontSize: 27, lineHeight: 34 }}>{a.customer_name}</Txt>
+                <Txt style={{ color: C.actInk }}>{what(a)}, {a.staff_name}</Txt>
+              </View>
+              <Txt kind="h1" style={{ color: C.actInk, fontSize: 44, lineHeight: 54, letterSpacing: -2 }}>{a.starts}</Txt>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Txt style={s.big}>{a.starts}</Txt>
-              <Txt>{a.local_day === today ? t.today : dayLabel(a.local_day)}</Txt>
+            <Txt style={{ color: C.actInk }}>{t.respondBy(timeIn(a.respond_by!, shop.timezone))}</Txt>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t.reject} disabled={busy} onPress={() => decide(a.id, false)}
+                style={{ flex: 1, minHeight: 54, borderRadius: 27, borderWidth: 2, borderColor: C.actInk, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt kind="strong" style={{ color: C.actInk }}>{t.reject}</Txt>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t.approve} disabled={busy} onPress={() => decide(a.id, true)}
+                style={{ flex: 2, minHeight: 54, borderRadius: 27, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt kind="strong" style={{ fontSize: 19 }}>{t.approve}</Txt>
+              </Pressable>
             </View>
-          </View>
-          <Txt style={{ color: C.waitInk, fontSize: 15 }}>{t.respondBy(timeIn(a.respond_by!, shop.timezone))}</Txt>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn tone="plain" title={t.reject} disabled={busy} onPress={() => decide(a.id, false)} style={{ flex: 1 }} />
-            <Btn tone="dark" title={t.approve} disabled={busy} onPress={() => decide(a.id, true)} style={{ flex: 2 }} />
-          </View>
-        </View>))}
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Chip title="‹" on={false} onPress={() => setDay(addDays(day, -1))} style={{ width: 50 }} />
-        <Pressable accessibilityRole="button" onPress={() => setDay(today)} style={{ flex: 1, minHeight: 46, justifyContent: 'center' }}>
-          <Txt kind="h2" style={{ textAlign: 'center' }}>{day === today ? t.today : dayLabel(day)}</Txt>
-        </Pressable>
-        <Chip title="›" on={false} onPress={() => setDay(addDays(day, 1))} style={{ width: 50 }} />
+          </View>))}
       </View>
 
-      {people.length > 1 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Chip title={t.everyone} on={!only} onPress={() => setOnly(null)} />
-          {people.map(([id, name]) => <Chip key={id} title={name} on={only === id} onPress={() => setOnly(id)} />)}
-        </View>)}
+      {staff.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+          <Chip title={t.everyone} on={!chosen} onPress={() => setOnly(null)} />
+          {staff.map((p) => <Chip key={p.id} title={p.name} on={chosen === p.id} onPress={() => setOnly(p.id)} />)}
+        </ScrollView>)}
 
-      {data?.day === day && shown.length === 0 && <Card><Txt kind="soft">{t.emptyDay}</Txt></Card>}
-      {shown.length > 0 && (
-        <Card style={{ paddingVertical: 4, gap: 0 }}>
-          {shown.map((a, i) => (
-            <Pressable key={a.id} accessibilityRole="button" onPress={() => { setSure(false); setOpen(a); }}
-              style={[s.item, i === shown.length - 1 && { borderBottomWidth: 0 }]}>
-              <View style={{ width: 54 }}>
-                <Txt kind="strong">{a.starts}</Txt>
-                <Txt kind="soft">{a.ends}</Txt>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Txt kind="strong">{a.customer_name}</Txt>
-                <Txt kind="soft">{what(a)}{people.length > 1 ? `, ${a.staff_name}` : ''}</Txt>
-              </View>
-              {a.status !== 'approved' && (
-                <Txt style={{ fontSize: 14, fontWeight: '700', maxWidth: 90, textAlign: 'right', color: a.status === 'done' ? C.green : a.status === 'no_show' ? C.red : C.waitInk }}>{t[a.status]}</Txt>)}
-            </Pressable>))}
-        </Card>)}
+      {fresh && (columns ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24, flexGrow: 1 }}>
+          {staff.map((p, i) => (
+            <View key={p.id} style={{ flex: 1, minWidth: 250, gap: 9 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Tin name={p.name} i={i} size={44} /><Txt kind="h2">{p.name}</Txt></View>
+              {list(p.id)}
+            </View>))}
+        </ScrollView>
+      ) : <View style={{ gap: 9 }}>{list(chosen ?? (staff.length === 1 ? staff[0].id : null))}</View>)}
 
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.customer_name ?? ''}>
         {open && <>
@@ -103,9 +132,9 @@ export default function Agenda() {
           {open.source === 'manual' && <Txt kind="soft">{t.byPhone}</Txt>}
           <ErrorBox text={error} />
           {open.customer_phone && <Btn title={`${t.call}: ${open.customer_phone}`} onPress={() => Linking.openURL(`tel:${open.customer_phone}`)} />}
-          {open.status === 'pending' && <Btn tone="dark" title={t.approve} busy={busy} onPress={() => change('decide_appointment', { p_id: open.id, p_approve: true })} />}
+          {open.status === 'pending' && <Btn title={t.approve} busy={busy} onPress={() => change('decide_appointment', { p_id: open.id, p_approve: true })} />}
           {open.started && open.status !== 'pending' && (
-            <Btn tone="plain" busy={busy} title={open.status === 'no_show' ? t.markCame : t.markNoShow}
+            <Btn tone="line" busy={busy} title={open.status === 'no_show' ? t.markCame : t.markNoShow}
               onPress={() => change('mark_no_show', { p_id: open.id, p_no_show: open.status !== 'no_show' })} />)}
           {!open.started && (sure
             ? <><Txt kind="strong">{t.cancelSure}</Txt><Btn tone="danger" busy={busy} title={t.yesCancel} onPress={() => change('cancel_appointment', { p_id: open.id })} /></>
@@ -115,8 +144,3 @@ export default function Agenda() {
     </Screen>
   );
 }
-const s = StyleSheet.create({
-  request: { backgroundColor: C.wait, borderRadius: 18, padding: 16, gap: 12 },
-  big: { fontSize: 32, lineHeight: 38, fontWeight: '800' },
-  item: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: C.line, paddingVertical: 8 },
-});

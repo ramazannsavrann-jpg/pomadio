@@ -1,10 +1,9 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
-import { Btn, C, ErrorBox, Screen, Txt } from '../lib/ui';
+import { Btn, ErrorBox, Screen, Txt } from '../lib/ui';
 
 export default function Home() {
   const { session, shop, failed, reload } = useSession();
@@ -21,20 +20,10 @@ export default function Home() {
     );
   }
   return (
-    <View style={s.page}>
-      <View style={{ gap: 6 }}>
-        <Txt style={s.brand} accessibilityRole="header">{t.appName}</Txt>
-        <Txt style={{ color: '#C5D0E4', fontSize: 18 }}>{t.welcome}</Txt>
-      </View>
-      <View style={{ gap: 12 }}>
-        {soon && <Txt style={{ color: '#fff' }}>{t.customerSoon}</Txt>}
-        <Btn title={t.iAmCustomer} onPress={() => setSoon(true)} />
-        <Btn tone="plain" title={t.iAmShop} onPress={() => router.push('/login')} />
-      </View>
-    </View>
+    <Screen title={t.appName} sub={t.welcome} footer={<>
+      {soon && <Txt style={{ textAlign: 'center' }}>{t.customerSoon}</Txt>}
+      <Btn title={t.iAmCustomer} onPress={() => setSoon(true)} />
+      <Btn tone="plain" title={t.iAmShop} onPress={() => router.push('/login')} />
+    </>}>{null}</Screen>
   );
 }
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: C.ink, padding: 24, paddingTop: 120, paddingBottom: 48, justifyContent: 'space-between', width: '100%' },
-  brand: { color: '#fff', fontSize: 48, lineHeight: 56, fontWeight: '800' },
-});

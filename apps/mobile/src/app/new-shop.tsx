@@ -6,7 +6,7 @@ import { useSession } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
 import type { Kind } from '../lib/types';
-import { Btn, Chip, ErrorBox, Field, Screen, Select, Txt, useAction } from '../lib/ui';
+import { Btn, ErrorBox, Field, Screen, Segment, Select, Txt, useAction } from '../lib/ui';
 
 const regions = iller as Record<string, string[]>;
 
@@ -37,10 +37,7 @@ export default function NewShop() {
       <Field label={t.yourName} value={staff} onChangeText={setStaff} maxLength={60} />
       <View style={{ gap: 6 }}>
         <Txt kind="strong">{t.shopKind}</Txt>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {(['men', 'women', 'both'] as const).map((k) =>
-            <Chip key={k} style={{ flex: 1, paddingHorizontal: 6 }} title={t[k]} on={kind === k} onPress={() => setKind(k)} />)}
-        </View>
+        <Segment<Kind | ''> value={kind ?? ''} onChange={(k) => setKind(k as Kind)} options={[['women', t.womenShort], ['men', t.menShort], ['both', t.both]]} />
       </View>
       <Select searchable label={t.region} value={region} options={Object.keys(regions)}
         onChange={(v) => { setRegion(v); setDistrict(null); }} />

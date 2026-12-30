@@ -37,6 +37,9 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 - Fotoğraf yok: ne dükkan ne müşteri yükler. Yazılı yorum yok.
 - Puan yalnız yıldız, 5 üzerinden; dükkana ve çalışana ayrı. Yalnız biten randevunun müşterisi, randevu başına bir kez.
 - Dükkan puanı herkese açık. Çalışan puanını yalnız dükkan sahibi ve o çalışan görür.
-- Puan en az 10 değerlendirmeden sonra görünür (öneri, onay bekliyor); öncesinde "Yeni".
+- Puan en az 10 değerlendirmeden sonra görünür (onaylandı); öncesinde "Yeni".
 - Adres, telefonun kendi harita uygulamasını yol tarifiyle açar.
 - Dükkanın kendi müşterisine rakip gösterilmez: açılış kendi kuaförüdür, diğerleri "Başka kuaför" arkasında.
+- Kuaför ekranları onaylandı (30.12.2026): `docs/ekranlar/onayli-kuafor-*.png`. Müşteri ekranları: `onayli-musteri-*.png`.
+- Tablet: iPad ve Android tablet aynı kuraldan geçer, genişlik 768 ve üstündeyse menü solda, gün çalışan sütunlarıyla görünür. Yatay ve dik çalışır.
+- İlk kurulum yönlendirmesi istendi: hizmet ve fiyat, saatler, çalışanlar, adres ve telefon, karekod. Örneği onay bekliyor.

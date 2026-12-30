@@ -1,63 +1,144 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet,
-  Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+  Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { errorText, t } from './texts';
+import { font, useC, useWide } from './theme';
 
-export const C = {
-  ink: '#14213D', soft: '#52607A', bg: '#EEF2F7', card: '#FFFFFF', line: '#DDE4EE', edge: '#8594AD',
-  blue: '#1F4FD8', blueSoft: '#E1E9FB', blueInk: '#173CA6', wait: '#FFE3A3', waitInk: '#6B4A00',
-  green: '#0B6B4B', red: '#A3281F', redSoft: '#FBE4E1',
+const paths = {
+  search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.8 15.8L21 21', down: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.5l4.5 4.5L19 7',
+  phone: 'M6 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 6 6l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4 5.7 2 2 0 0 1 6 3.5z',
 };
-
-export function Txt({ style, kind, ...p }: TextProps & { kind?: 'h1' | 'h2' | 'strong' | 'soft' }) {
-  return <Text {...p} style={[s.txt, kind && s[kind], style]} />;
+const starPath = 'M12 2.8c.5 0 .95.28 1.17.730l2.3 4.7 5.15.760c1.06.150 1.48 1.46.710 2.2l-3.73 3.66.880 5.15c.180 1.05-.920 1.86-1.87 1.36L12 18.93l-4.61 2.43c-.95.5-2.05-.31-1.87-1.36l.880-5.15-3.73-3.66c-.77-.74-.35-2.05.71-2.2l5.15-.76 2.3-4.7c.22-.45.67-.73 1.17-.73z';
+export type IconName = keyof typeof paths;
+export function Icon({ name, size = 22, color, w = 2.2 }: { name: IconName; size?: number; color?: string; w?: number }) {
+  const C = useC();
+  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Path d={paths[name]} stroke={color ?? C.ink} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" /></Svg>;
+}
+export function Star({ size = 18, on = true }: { size?: number; on?: boolean }) {
+  const C = useC();
+  return <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={starPath} fill={on ? C.star : C.off} /></Svg>;
 }
 
-export function Btn({ title, onPress, tone = 'main', small, busy, disabled, style }: {
-  title: string; onPress: () => void; tone?: 'main' | 'plain' | 'dark' | 'danger'; small?: boolean;
+export function Txt({ style, kind, ...p }: TextProps & { kind?: 'h1' | 'h2' | 'strong' | 'soft' }) {
+  const C = useC();
+  return <Text {...p} style={[s.txt, { color: kind === 'soft' ? C.mut : C.ink }, kind && kind !== 'soft' && s[kind], style]} />;
+}
+
+export function Btn({ title, detail, onPress, tone = 'main', small, busy, disabled, style }: {
+  title: string; detail?: string; onPress: () => void; tone?: 'main' | 'plain' | 'line' | 'danger'; small?: boolean;
   busy?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>;
 }) {
+  const C = useC();
   const off = disabled || busy;
+  const color = tone === 'main' ? C.actInk : tone === 'danger' ? C.bad : C.ink;
   return (
-    <Pressable accessibilityRole="button" aria-disabled={off} aria-busy={busy} disabled={off} onPress={onPress}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, s[`${tone}Btn`], (pressed || off) && { opacity: 0.6 }, style]}>
-      {busy ? <ActivityIndicator color={tone === 'plain' ? C.ink : '#fff'} />
-        : <Text style={[s.btnText, small && { fontSize: 15 }, tone === 'plain' && { color: C.ink }, tone === 'danger' && { color: C.red }]}>{title}</Text>}
+    <Pressable accessibilityRole="button" accessibilityLabel={title} aria-disabled={off} aria-busy={busy} disabled={off} onPress={onPress}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: tone === 'main' ? C.act : tone === 'line' ? 'transparent' : C.soft },
+        tone === 'line' && { borderWidth: 2, borderColor: C.ink }, detail && !busy ? { justifyContent: 'space-between' } : null, (pressed || off) && { opacity: 0.55 }, style]}>
+      {busy ? <ActivityIndicator color={color} /> : <>
+        <Text style={[s.btnText, small && { fontSize: 16 }, { color }]}>{title}</Text>
+        {detail && <Text numberOfLines={1} style={{ color, fontSize: 16, fontFamily: font.regular, flexShrink: 1 }}>{detail}</Text>}
+      </>}
     </Pressable>
   );
 }
 
-export function Chip({ title, on, onPress, style }: { title: string; on: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+export function Round({ icon, label, onPress, main, size = 46 }: { icon: IconName; label: string; onPress: () => void; main?: boolean; size?: number }) {
+  const C = useC();
   return (
-    <Pressable accessibilityRole="button" aria-selected={on} onPress={onPress}
-      style={[s.chip, on && s.chipOn, style]}>
-      <Text style={[s.chipText, on && { color: '#fff' }]}>{title}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
+      style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, backgroundColor: main ? C.act : C.soft, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+      <Icon name={icon} color={main ? C.actInk : C.ink} />
     </Pressable>
+  );
+}
+
+export function Chip({ title, on, onPress, big, style }: { title: string; on: boolean; onPress: () => void; big?: boolean; style?: StyleProp<ViewStyle> }) {
+  const C = useC();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} aria-selected={on} onPress={onPress}
+      style={[s.chip, big && s.chipBig, { backgroundColor: on ? C.act : C.soft }, style]}>
+      <Text style={[s.chipText, big && { fontSize: 20 }, { color: on ? C.actInk : C.ink }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** Yan yana seçenek: Hepsi / Gelmeyenler gibi */
+export function Segment<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const C = useC();
+  return (
+    <View style={[s.segment, { backgroundColor: C.soft }]}>
+      {options.map(([id, title]) => (
+        <Pressable key={id} accessibilityRole="button" accessibilityLabel={title} aria-selected={id === value} onPress={() => onChange(id)}
+          style={[s.segmentItem, id === value && { backgroundColor: C.act }]}>
+          <Text style={[s.chipText, { color: id === value ? C.actInk : C.mut }]}>{title}</Text>
+        </Pressable>))}
+    </View>
+  );
+}
+
+/** Çalışanın baş harfi */
+export function Tin({ name, i, size = 60, on }: { name: string; i: number; size?: number; on?: boolean }) {
+  const C = useC();
+  return (
+    <View style={{ borderWidth: 3, borderColor: on ? C.act : 'transparent', borderRadius: size, padding: 3 }}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.tins[i % C.tins.length], alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: font.bold, fontSize: size * 0.42, color: '#33211B' }}>{[...name.trim()][0]?.toLocaleUpperCase(t.locale)}</Text>
+      </View>
+    </View>
+  );
+}
+export function TinPick({ people, value, onPick }: { people: { id: string; name: string }[]; value?: string; onPick: (id: string) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+      {people.map((p, i) => (
+        <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.name} aria-selected={p.id === value} onPress={() => onPick(p.id)} style={{ alignItems: 'center', minWidth: 78, gap: 4 }}>
+          <Tin name={p.name} i={i} on={p.id === value} />
+          <Txt numberOfLines={1} kind={p.id === value ? 'strong' : undefined} style={{ maxWidth: 96 }}>{p.name}</Txt>
+        </Pressable>))}
+    </ScrollView>
   );
 }
 
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) =>
-  <View style={[s.card, style]}>{children}</View>;
+  <View style={[s.card, { backgroundColor: useC().soft }, style]}>{children}</View>;
+
+/** Altı çizgili liste satırı */
+export function Row({ children, onPress, label, last }: { children: ReactNode; onPress?: () => void; label?: string; last?: boolean }) {
+  const C = useC();
+  const look = [s.row, { borderBottomColor: C.line }, last && { borderBottomWidth: 0 }];
+  // Basılmayan satır düz kutudur: pasif düğme olsaydı içindeki düğmeler de pasif okunurdu
+  if (!onPress) return <View style={look}>{children}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [look, pressed && { opacity: 0.6 }]}>
+      {children}
+    </Pressable>
+  );
+}
 
 export function Field({ label, ...p }: TextInputProps & { label: string }) {
+  const C = useC();
   return (
-    <View style={{ gap: 6 }}>
-      <Txt kind="strong">{label}</Txt>
-      <TextInput accessibilityLabel={label} placeholderTextColor={C.soft} {...p} style={s.input as StyleProp<TextStyle>} />
+    <View style={[s.field, { backgroundColor: C.soft }]}>
+      <Text style={[s.label, { color: C.mut }]}>{label}</Text>
+      <TextInput accessibilityLabel={label} placeholderTextColor={C.mut} selectionColor={C.act} {...p} style={[s.input, { color: C.ink }]} />
     </View>
   );
 }
 
 export function Check({ title, right, on, onPress, last }: { title: string; right?: ReactNode; on: boolean; onPress: () => void; last?: boolean }) {
+  const C = useC();
   return (
-    <View style={[s.row, last && { borderBottomWidth: 0 }]}>
+    <View style={[s.row, { paddingVertical: 0, borderBottomColor: C.line }, last && { borderBottomWidth: 0 }]}>
       <Pressable accessibilityRole="checkbox" accessibilityLabel={title} aria-checked={on} onPress={onPress} style={s.checkHit}>
-        <View style={[s.box, on && s.boxOn]}>{on && <Text style={s.tick}>✓</Text>}</View>
-        <Txt kind="strong" style={{ flex: 1 }}>{title}</Txt>
+        <View style={[s.box, on ? { backgroundColor: C.act } : { borderWidth: 2, borderColor: C.mut }]}>{on && <Icon name="check" size={20} w={3} color={C.actInk} />}</View>
+        <Txt kind={on ? 'strong' : 'soft'} style={{ flex: 1, fontSize: 18, lineHeight: 24 }}>{title}</Txt>
       </Pressable>
       {right}
     </View>
@@ -65,10 +146,11 @@ export function Check({ title, right, on, onPress, last }: { title: string; righ
 }
 
 export function Toggle({ title, on, onChange }: { title: string; on: boolean; onChange: (v: boolean) => void }) {
+  const C = useC();
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={title} aria-checked={on} onPress={() => onChange(!on)} style={s.toggle}>
       <Txt kind="strong" style={{ flex: 1 }}>{title}</Txt>
-      <View style={[s.track, on && { backgroundColor: C.blue, alignItems: 'flex-end' }]}><View style={s.knob} /></View>
+      <View style={[s.track, { backgroundColor: on ? C.act : C.off }, on && { alignItems: 'flex-end' }]}><View style={[s.knob, { backgroundColor: on ? C.actInk : C.bg }]} /></View>
     </Pressable>
   );
 }
@@ -78,6 +160,7 @@ export function Select({ label, value, options, onChange, searchable, small, pla
   label: string; value: string | null; options: string[]; onChange: (v: string) => void;
   searchable?: boolean; small?: boolean; placeholder?: string;
 }) {
+  const C = useC();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const norm = (x: string) => x.toLocaleLowerCase(t.locale);
@@ -85,22 +168,25 @@ export function Select({ label, value, options, onChange, searchable, small, pla
   const at = Math.max(0, list.indexOf(value ?? ''));
   return (
     <>
-      <View style={small ? undefined : { gap: 6 }}>
-        {!small && <Txt kind="strong">{label}</Txt>}
-        <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ?? ''}`} onPress={() => { setQ(''); setOpen(true); }}
-          style={[s.input, small && s.inputSmall, { justifyContent: 'center' }]}>
-          <Txt kind="strong" style={!value && { color: C.soft }}>{value ?? placeholder ?? label}</Txt>
-        </Pressable>
-      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ?? ''}`} onPress={() => { setQ(''); setOpen(true); }}
+        style={small ? [s.chip, { backgroundColor: C.soft }] : [s.field, { backgroundColor: C.soft, flexDirection: 'row', alignItems: 'center' }]}>
+        {small ? <Txt kind="strong">{value}</Txt> : <>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.label, { color: C.mut }]}>{label}</Text>
+            <Txt kind={value ? 'strong' : 'soft'} style={{ fontSize: 18 }}>{value ?? placeholder ?? t.choose}</Txt>
+          </View>
+          <Icon name="down" color={C.mut} size={20} />
+        </>}
+      </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label} tall>
-        {searchable && <TextInput accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor={C.soft} value={q} onChangeText={setQ} style={s.input as StyleProp<TextStyle>} />}
+        {searchable && <Field label={t.search} value={q} onChangeText={setQ} />}
         <FlatList data={list} keyExtractor={(o) => o} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
           initialScrollIndex={list.length > 8 ? Math.max(0, at - 2) : 0}
-          getItemLayout={(_, i) => ({ length: 52, offset: 52 * i, index: i })}
+          getItemLayout={(_, i) => ({ length: 54, offset: 54 * i, index: i })}
           ListEmptyComponent={<Txt kind="soft">{t.none}</Txt>}
           renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => { onChange(item); setOpen(false); }} style={[s.option, item === value && { backgroundColor: C.blueSoft }]}>
-              <Txt kind="strong">{item}</Txt>
+            <Pressable accessibilityRole="button" onPress={() => { onChange(item); setOpen(false); }} style={[s.option, item === value && { backgroundColor: C.act }]}>
+              <Txt kind="strong" style={[{ fontSize: 18 }, item === value && { color: C.actInk }]}>{item}</Txt>
             </Pressable>)} />
       </Sheet>
     </>
@@ -108,46 +194,68 @@ export function Select({ label, value, options, onChange, searchable, small, pla
 }
 
 export function Sheet({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title: string; children: ReactNode; tall?: boolean }) {
+  const C = useC();
+  const wide = useWide();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.shade} accessibilityLabel={t.close} onPress={onClose} />
-      <View style={[s.sheet, tall && { height: '75%' }, { paddingBottom: insets.bottom + 16 }]}>
-        <Txt kind="h2">{title}</Txt>
-        {children}
-        <Btn tone="plain" title={t.close} onPress={onClose} />
-      </View>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <KeyboardAvoidingView style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: C.shade }]} accessibilityLabel={t.close} onPress={onClose} />
+        <View style={[s.sheet, { backgroundColor: C.bg }, tall && { height: '75%' }, wide ? { borderRadius: 34, paddingBottom: 24 } : { paddingBottom: insets.bottom + 18 }]}>
+          <Txt kind="h2">{title}</Txt>
+          {children}
+          <Btn tone="plain" title={t.close} onPress={onClose} />
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
-export function Screen({ title, sub, children, back, footer, bar }: {
-  title: string; sub?: string; children: ReactNode; back?: boolean; footer?: ReactNode; bar?: ReactNode;
+/** Telefonda menü altta, tablette (geniş ekranda) solda durur. */
+export function Screen({ title, sub, children, back, right, head, footer, bar, max = 640 }: {
+  title: string; sub?: string; children: ReactNode; back?: boolean; right?: ReactNode; head?: ReactNode;
+  footer?: ReactNode; bar?: ReactNode; max?: number;
 }) {
+  const C = useC();
+  const wide = useWide();
   const insets = useSafeAreaInsets();
+  const width = { width: '100%', maxWidth: max, alignSelf: 'center' } as const;
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, { paddingTop: insets.top + 16 }]}>
-        {back && <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}><Text style={s.backText}>‹ {t.back}</Text></Pressable>}
-        <View>
-          <Txt kind="h1" accessibilityRole="header">{title}</Txt>
-          {sub && <Txt kind="soft">{sub}</Txt>}
-        </View>
-        {children}
-      </ScrollView>
-      {footer && <View style={[s.footer, { paddingBottom: (bar ? 0 : insets.bottom) + 12 }]}>{footer}</View>}
-      {bar}
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg, flexDirection: wide ? 'row' : 'column' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {wide && bar}
+      <View style={{ flex: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, width, { paddingTop: insets.top + (wide ? 28 : 18) }]}>
+          {back && <View style={{ alignSelf: 'flex-start' }}><Round icon="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 }}>
+            {head}
+            <View style={{ flex: 1 }}>
+              <Txt kind="h1" accessibilityRole="header">{title}</Txt>
+              {sub && <Txt kind="soft">{sub}</Txt>}
+            </View>
+            {right}
+          </View>
+          {children}
+        </ScrollView>
+        {footer && <View style={[s.footer, width, { paddingBottom: (bar && !wide ? 0 : insets.bottom) + 14 }]}>{footer}</View>}
+      </View>
+      {!wide && bar}
     </KeyboardAvoidingView>
   );
 }
 
-export const Loading = () => <View style={s.center}><ActivityIndicator size="large" color={C.blue} /></View>;
+export function Loading() {
+  const C = useC();
+  return <View style={[s.center, { backgroundColor: C.bg }]}><ActivityIndicator size="large" color={C.act} /></View>;
+}
 
-export const ErrorBox = ({ text, onRetry }: { text: string | null; onRetry?: () => void }) => text ? (
-  <View accessibilityRole="alert" style={s.error}>
-    <Txt style={{ color: C.red, fontWeight: '700', flex: 1 }}>{text}</Txt>
-    {onRetry && <Btn small tone="plain" title={t.retry} onPress={onRetry} />}
-  </View>) : null;
+export function ErrorBox({ text, onRetry }: { text: string | null; onRetry?: () => void }) {
+  const C = useC();
+  return text ? (
+    <View accessibilityRole="alert" style={[s.error, { borderColor: C.bad }]}>
+      <Txt kind="strong" style={{ color: C.bad, flex: 1 }}>{text}</Txt>
+      {onRetry && <Btn small tone="plain" title={t.retry} onPress={onRetry} />}
+    </View>) : null;
+}
 
 /** Kaydetme gibi işler: aynı anda iki kez basılmaz, hata sade metne çevrilir. */
 export function useAction() {
@@ -164,38 +272,32 @@ export function useAction() {
 }
 
 const s = StyleSheet.create({
-  txt: { color: C.ink, fontSize: 16, lineHeight: 22 },
-  h1: { fontSize: 26, lineHeight: 32, fontWeight: '800' },
-  h2: { fontSize: 19, lineHeight: 25, fontWeight: '800' },
-  strong: { fontWeight: '700' },
-  soft: { color: C.soft, fontSize: 15 },
-  btn: { minHeight: 54, borderRadius: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { minHeight: 46, borderRadius: 12, paddingHorizontal: 14 },
-  btnText: { color: '#fff', fontSize: 17, fontWeight: '800', textAlign: 'center' },
-  mainBtn: { backgroundColor: C.blue }, darkBtn: { backgroundColor: C.ink },
-  plainBtn: { backgroundColor: C.card, borderWidth: 1, borderColor: C.edge },
-  dangerBtn: { backgroundColor: C.card, borderWidth: 1, borderColor: C.red },
-  chip: { minHeight: 46, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: C.edge, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: C.blue, borderColor: C.blue },
-  chipText: { color: C.ink, fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  card: { backgroundColor: C.card, borderRadius: 16, padding: 16, gap: 10 },
-  input: { minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: C.edge, backgroundColor: C.card, paddingHorizontal: 14, fontSize: 16, fontWeight: '700', color: C.ink },
-  inputSmall: { minHeight: 46, paddingHorizontal: 12, alignItems: 'center' },
-  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: C.line },
-  checkHit: { flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  box: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: C.edge, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: C.blue, borderColor: C.blue },
-  tick: { color: '#fff', fontWeight: '800', fontSize: 16, lineHeight: 20 },
-  toggle: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  track: { width: 52, height: 30, borderRadius: 15, backgroundColor: C.edge, padding: 3, alignItems: 'flex-start' },
-  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff' },
-  option: { height: 52, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },
-  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,33,61,0.55)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 560, width: '100%', alignSelf: 'center', marginHorizontal: 'auto', backgroundColor: C.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, gap: 12 },
-  page: { padding: 20, paddingBottom: 28, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.blueSoft, borderWidth: 1, borderColor: C.blue },
-  backText: { color: C.blueInk, fontWeight: '800', fontSize: 16 },
-  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
-  error: { backgroundColor: C.redSoft, borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  txt: { fontSize: 16, lineHeight: 22, fontFamily: font.regular },
+  h1: { fontSize: 31, lineHeight: 38, fontFamily: font.bold, letterSpacing: -0.8 },
+  h2: { fontSize: 21, lineHeight: 28, fontFamily: font.bold, letterSpacing: -0.3 },
+  strong: { fontFamily: font.bold },
+  btn: { minHeight: 62, borderRadius: 31, paddingHorizontal: 26, gap: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { minHeight: 46, borderRadius: 23, paddingHorizontal: 18 },
+  btnText: { fontSize: 18, fontFamily: font.bold, textAlign: 'center' },
+  chip: { minHeight: 46, paddingHorizontal: 17, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  chipBig: { minHeight: 54, borderRadius: 27 },
+  chipText: { fontSize: 16, fontFamily: font.bold, textAlign: 'center' },
+  segment: { flexDirection: 'row', borderRadius: 26, padding: 3 },
+  segmentItem: { flex: 1, minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  card: { borderRadius: 28, padding: 20, gap: 10 },
+  field: { minHeight: 70, borderRadius: 28, paddingHorizontal: 20, paddingVertical: 9, justifyContent: 'center' },
+  label: { fontSize: 15, lineHeight: 20, fontFamily: font.regular },
+  input: { fontSize: 18, fontFamily: font.bold, padding: 0, minHeight: 28, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) },
+  row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1.5, paddingVertical: 10 },
+  checkHit: { flex: 1, minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  box: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  toggle: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  track: { width: 54, height: 32, borderRadius: 16, padding: 4, alignItems: 'flex-start' },
+  knob: { width: 24, height: 24, borderRadius: 12 },
+  option: { height: 54, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 27 },
+  sheet: { maxWidth: 560, width: '100%', alignSelf: 'center', borderTopLeftRadius: 34, borderTopRightRadius: 34, padding: 22, gap: 12 },
+  page: { padding: 20, paddingBottom: 28, gap: 14 },
+  footer: { paddingHorizontal: 20, paddingTop: 10, gap: 10 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  error: { borderWidth: 2, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

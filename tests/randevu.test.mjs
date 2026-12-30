@@ -374,3 +374,77 @@ test('gelmedi işareti yalnız saati gelen randevuya konur', async () => {
   assert.equal((await one('select status from appointments where id = $1', [a.id])).status, 'done');
   assert.equal((await as(owner, 'select * from mark_no_show($1)', [a.id]))[0].status, 'no_show');
 });
+
+/** Biten randevu hazırlar, müşteri olarak puanlar. */
+async function visit(staff, shopStars, staffStars) {
+  const m = await newUser('Puan Veren');
+  const a = await request(m, await at(monday, '09:00'), staff);
+  await pool.query(`update appointments set status = 'done', during = tstzrange(now() - interval '2 hour', now() - interval '1 hour') where id = $1`, [a.id]);
+  if (shopStars) await as(m, 'select rate_appointment($1, $2, $3)', [a.id, shopStars, staffStars]);
+  return { m, a };
+}
+
+test('puan: yalnız biten randevunun müşterisi, bir kez, 1 ile 5 arası', async () => {
+  const m = await newUser('Deniz');
+  const a = await request(m, await at(monday, '09:00'), elif);
+  await as(owner, 'select decide_appointment($1, true)', [a.id]);
+  const rate = (u, s = 5, t = 4) => as(u, 'select rate_appointment($1, $2, $3)', [a.id, s, t]);
+  await fails(rate(m), 'cannot_rate');
+  await pool.query(`update appointments set during = tstzrange(now() - interval '2 hour', now() - interval '1 hour') where id = $1`, [a.id]);
+  await fails(rate(await newUser('Başkası')), 'not_found');
+  await fails(rate(m, 6), 'cannot_rate');
+  await fails(rate(m, null), 'cannot_rate');
+  await rate(m);
+  await fails(rate(m), 'already_rated');
+  await denied(rate(null));
+  for (const u of [m, owner]) await denied(as(u, 'select * from ratings'));
+  // gelmeyen ve 30 günü geçen puan veremez
+  const x = await visit(ayse);
+  await pool.query(`update appointments set status = 'no_show' where id = $1`, [x.a.id]);
+  await fails(as(x.m, 'select rate_appointment($1, 1, 1)', [x.a.id]), 'cannot_rate');
+  const y = await visit(mehmet);
+  await pool.query(`update appointments set during = tstzrange(now() - interval '32 day', now() - interval '31 day') where id = $1`, [y.a.id]);
+  await fails(as(y.m, 'select rate_appointment($1, 1, 1)', [y.a.id]), 'cannot_rate');
+});
+
+test('sahip kendi dükkanına puan veremez', async () => {
+  const a = await request(owner, await at(monday, '09:00'), elif);
+  await pool.query(`update appointments set status = 'done', during = tstzrange(now() - interval '2 hour', now() - interval '1 hour') where id = $1`, [a.id]);
+  await fails(as(owner, 'select rate_appointment($1, 5, 5)', [a.id]), 'cannot_rate');
+});
+
+test('dükkan puanı 10 değerlendirmeden sonra görünür, çalışan puanını müşteri görmez', async () => {
+  const page = async () => (await as(null, `select shop_page('ornek-kuafor') p`))[0].p;
+  for (let i = 0; i < 9; i++) await visit(elif, 5, 4);
+  assert.equal((await page()).score, null);
+  assert.equal((await page()).votes, null);
+  await visit(ayse, 1, 2);
+  const p = await page();
+  assert.equal(Number(p.score), 4.6);
+  assert.equal(p.votes, 10);
+  assert.deepEqual(Object.keys(p.staff[0]).sort(), ['id', 'name']);
+  const scores = async (u) => new Map((await as(u, 'select * from scores($1)', [shop])).map((r) => [r.staff_id, r]));
+  const all = await scores(owner);
+  assert.equal(all.size, 4);
+  assert.deepEqual([all.get(elif).votes, all.get(elif).score], [9, null]);
+  await visit(elif, 5, 4);
+  assert.equal(Number((await scores(owner)).get(elif).score), 4);
+  const u = await newUser('Ayşe');
+  await pool.query('update staff set user_id = $1 where id = $2', [u, ayse]);
+  assert.deepEqual([...(await scores(u)).keys()], [null, ayse]);
+  await fails(as(await newUser('Yabancı'), 'select * from scores($1)', [shop]), 'not_found');
+});
+
+test('günün boş aralıkları', async () => {
+  const free = async (u, staff) => (await as(u, 'select * from free_ranges($1, $2)', [shop, monday]))
+    .filter((r) => r.staff_id === staff).map((r) => `${r.starts}-${r.ends}`);
+  assert.deepEqual(await free(owner, elif), ['09:00-13:00', '14:00-20:00']);
+  await request(await newUser('M'), await at(monday, '09:40'), elif);
+  assert.deepEqual(await free(owner, elif), ['09:00-09:40', '10:20-13:00', '14:00-20:00']);
+  // başka çalışan boş olduğu için dükkanda boşluk sürer
+  assert.deepEqual(await free(owner, null), ['09:00-13:00', '14:00-20:00']);
+  const u = await newUser('Ayşe');
+  await pool.query('update staff set user_id = $1 where id = $2', [u, ayse]);
+  assert.deepEqual(await free(u, elif), []);
+  await fails(as(await newUser('Yabancı'), 'select * from free_ranges($1, $2)', [shop, monday]), 'not_found');
+});
