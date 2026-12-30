@@ -29,4 +29,5 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 ## Renk kuralı
 
 - Yeşil ve sarı birlikte kullanılmaz (Türkiye'de siyasi çağrışım). Bu kural bütün ekranlar, simge ve mağaza görselleri için geçerli.
-- Kadın müşteri renkli, erkek müşteri koyu tema görür. Düzen aynı, yalnız renkler değişir. Erkek renginin seçimi onay bekliyor.
+- Kadın müşteri renkli, erkek müşteri koyu tema görür. Düzen aynı, yalnız renkler değişir. Erkek: kahve ve krem (onaylandı, 30.12.2026).
+- Tarak biçimli saat göstergesi kullanılmaz: beş incelemenin beşinde de açıklamasız anlaşılmadı. Saatler basılabilir düğme olarak yazılır.
