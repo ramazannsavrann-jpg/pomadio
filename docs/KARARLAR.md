@@ -75,3 +75,12 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 - **Supabase, Pomadio için ayrı organizasyon, Pro:** 25 dolar/ay, kod değişmez, günlük yedek var. Mevcut organizasyon yükseltilirse üç proje yaklaşık 45 dolar olur.
 - İkinci kişisel hesapla ücretsiz sınır aşılmaz.
 - Öneri: sunucu gerektirmeyen işler bitene kadar para harcanmaz, sonra ayrı Supabase organizasyonu. Karar Ramazan'da.
+
+### Karar: Firebase (30.12.2026, Ramazan)
+
+- Pomadio Firebase'de kurulur. AI SaaSavran ve Arazi Takip Supabase'de kalır. Önceki Supabase önerileri geçersizdir.
+- Ekranlar ve metinler aynı kalır. Tablolar Firestore belgelerine, veritabanı fonksiyonları Cloud Functions'a taşınır; girişte Firebase Auth kullanılır.
+- Değişmeyen kurallar: randevu durumu yalnız sunucudaki fonksiyonla değişir, boş saat hesabı tek yerdedir, hazır olmayan dükkan görünmez, dükkanlar birbirini göremez. Mevcut 39 testin senaryoları yeni tarafta da geçmeden geçiş bitmiş sayılmaz.
+- Okuma sayısı ücretsiz sınırdadır (günde 50.000): ekranlar 20 saniyede bir sorgulamaz, değişiklik dinlenir.
+- Cloud Functions için kartlı plan (Blaze) gerekir. Harcama sınırı Functions için konur; Firestore'da kesin sınır yoktur, uyarı kurulur. Kart ve proje açma Ramazan'ın onayıyla, en sonda.
+- Yerel deneme: Firebase emülatörü (Java 25 ister). 50 eş zamanlı istekte saati bir kişinin alması emülatörde denendi.
