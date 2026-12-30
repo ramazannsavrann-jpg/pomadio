@@ -25,3 +25,8 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 - Yeni özellik, yeni izin, yeni telefon parçası (native paket) veya ödeme değişikliği mağaza sürümüyle çıkar.
 - runtimeVersion "fingerprint": telefon parçası değişen güncelleme eski sürüme yanlışlıkla gitmez.
 - Expo ücretsiz planı ayda 1.000 güncelleme alan kişiye kadar. Aşılmadan önce Ramazan'a sorulur.
+
+## Renk kuralı
+
+- Yeşil ve sarı birlikte kullanılmaz (Türkiye'de siyasi çağrışım). Bu kural bütün ekranlar, simge ve mağaza görselleri için geçerli.
+- Kadın müşteri renkli, erkek müşteri koyu tema görür. Düzen aynı, yalnız renkler değişir. Erkek renginin seçimi onay bekliyor.
