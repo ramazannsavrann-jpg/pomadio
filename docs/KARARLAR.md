@@ -31,3 +31,12 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 - Yeşil ve sarı birlikte kullanılmaz (Türkiye'de siyasi çağrışım). Bu kural bütün ekranlar, simge ve mağaza görselleri için geçerli.
 - Kadın müşteri renkli, erkek müşteri koyu tema görür. Düzen aynı, yalnız renkler değişir. Erkek: kahve ve krem (onaylandı, 30.12.2026).
 - Tarak biçimli saat göstergesi kullanılmaz: beş incelemenin beşinde de açıklamasız anlaşılmadı. Saatler basılabilir düğme olarak yazılır.
+
+## Müşteri tarafı ve puan (30.12.2026, Ramazan)
+
+- Fotoğraf yok: ne dükkan ne müşteri yükler. Yazılı yorum yok.
+- Puan yalnız yıldız, 5 üzerinden; dükkana ve çalışana ayrı. Yalnız biten randevunun müşterisi, randevu başına bir kez.
+- Dükkan puanı herkese açık. Çalışan puanını yalnız dükkan sahibi ve o çalışan görür.
+- Puan en az 10 değerlendirmeden sonra görünür (öneri, onay bekliyor); öncesinde "Yeni".
+- Adres, telefonun kendi harita uygulamasını yol tarifiyle açar.
+- Dükkanın kendi müşterisine rakip gösterilmez: açılış kendi kuaförüdür, diğerleri "Başka kuaför" arkasında.
