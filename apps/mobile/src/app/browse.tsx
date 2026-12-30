@@ -7,7 +7,7 @@ import { DateField } from '../lib/calendar';
 import { addDays, todayIn } from '../lib/day';
 import { PlacePick } from '../lib/place';
 import { run, supabase } from '../lib/supabase';
-import { money, t } from '../lib/texts';
+import { money, showPrices, t } from '../lib/texts';
 import type { CatalogItem, Listed } from '../lib/types';
 import { Chip, ErrorBox, Field, Loading, Points, Row, Screen, Segment, Txt } from '../lib/ui';
 
@@ -51,7 +51,7 @@ export default function Browse() {
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Txt kind="soft" style={{ flex: 1 }}>{[district ? s.address : s.district, t.people(s.staff_count)].filter(Boolean).join(', ')}</Txt>
-                {s.price != null && <Txt kind="strong">{money(s.price)}</Txt>}
+                {showPrices && s.price != null && <Txt kind="strong">{money(s.price)}</Txt>}
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {s.times.map((x) => <Chip key={x} title={x} on={false} onPress={() => open(s, x)} />)}

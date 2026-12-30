@@ -37,13 +37,13 @@ export function Btn({ title, detail, onPress, tone = 'main', small, busy, disabl
 }) {
   const C = useC();
   const off = disabled || busy;
-  const color = tone === 'main' ? C.actInk : tone === 'danger' ? C.bad : C.ink;
+  const color = disabled && !busy ? C.mut : tone === 'main' ? C.actInk : tone === 'danger' ? C.bad : C.ink;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} aria-disabled={off} aria-busy={busy} disabled={off} onPress={onPress}
       style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: tone === 'main' ? C.act : tone === 'line' ? 'transparent' : C.soft },
-        tone === 'line' && { borderWidth: 2, borderColor: C.ink }, detail && !busy ? { justifyContent: 'space-between' } : null, (pressed || off) && { opacity: 0.55 }, style]}>
+        tone === 'line' && { borderWidth: 2, borderColor: C.ink }, detail && !busy ? { justifyContent: 'space-between', paddingHorizontal: 22 } : null, disabled && !busy && { backgroundColor: C.soft }, (pressed || busy) && { opacity: 0.55 }, style]}>
       {busy ? <ActivityIndicator color={color} /> : <>
-        <Text style={[s.btnText, small && { fontSize: 16 }, { color }]}>{title}</Text>
+        <Text style={[s.btnText, small && { fontSize: 16 }, { color }, detail ? { flexShrink: 0 } : null]}>{title}</Text>
         {detail && <Text numberOfLines={1} style={{ color, fontSize: 16, fontFamily: font.regular, flexShrink: 1 }}>{detail}</Text>}
       </>}
     </Pressable>
@@ -177,9 +177,9 @@ export function Toggle({ title, on, onChange }: { title: string; on: boolean; on
 }
 
 /** Dokununca liste açan seçim düğmesi */
-export function Select({ label, value, options, onChange, searchable, small, placeholder }: {
+export function Select({ label, value, options, onChange, searchable, small, slim, placeholder }: {
   label: string; value: string | null; options: string[]; onChange: (v: string) => void;
-  searchable?: boolean; small?: boolean; placeholder?: string;
+  searchable?: boolean; small?: boolean; slim?: boolean; placeholder?: string;
 }) {
   const C = useC();
   const [open, setOpen] = useState(false);
@@ -190,10 +190,10 @@ export function Select({ label, value, options, onChange, searchable, small, pla
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ?? ''}`} onPress={() => { setQ(''); setOpen(true); }}
-        style={small ? [s.chip, { backgroundColor: C.soft }] : [s.field, { backgroundColor: C.soft, flexDirection: 'row', alignItems: 'center' }]}>
+        style={small ? [s.chip, { backgroundColor: C.soft }] : [s.field, { backgroundColor: C.soft, flexDirection: 'row', alignItems: 'center' }, slim && { minHeight: 54 }]}>
         {small ? <Txt kind="strong">{value}</Txt> : <>
           <View style={{ flex: 1 }}>
-            <Text style={[s.label, { color: C.mut }]}>{label}</Text>
+            {!slim && <Text style={[s.label, { color: C.mut }]}>{label}</Text>}
             <Txt kind={value ? 'strong' : 'soft'} style={{ fontSize: 18 }}>{value ?? placeholder ?? t.choose}</Txt>
           </View>
           <Icon name="down" color={C.mut} size={20} />

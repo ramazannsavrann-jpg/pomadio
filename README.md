@@ -1,7 +1,7 @@
 # Pomadio
 
 Kuaför ve müşteri için randevu uygulaması. Müşteri boş saati görür ve ister, kuaför onaylar.
-Kuaför ilk ay ücretsiz, sonra ayda 1000 TL öder. Müşteri ödemez, komisyon yoktur.
+Müşteri ödemez, komisyon yoktur.
 
 - Platform: Android ve iPhone (React Native, Expo), veritabanı Supabase (PostgreSQL)
 - Diller: Türkçe, İngilizce, Arapça, Almanca, İspanyolca, Portekizce, Fransızca

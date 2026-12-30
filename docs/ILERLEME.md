@@ -30,7 +30,13 @@
 
 - Kuaför bulma, liste, randevu isteme, onay bekleme, onaylanan randevu, iptal, yıldız verme, Randevularım yazıldı. Tarayıcı denemesi: `node e2e/musteri.mjs`.
 - Takvimden tarih seçme (`lib/calendar.tsx`): müşteri 60 gün ileriye, dükkan sahibi 7 ile 180 gün arasında ayarlar.
-- Dükkan ayarlarına adres, telefon ve hizmet fiyatı eklendi.
+- Dükkan ayarlarına adres, telefon eklendi.
 - 1 Ocak 2027'ye kadar gönderimler `[skip ci]` ile yapılır, testler yerelde çalışır (GitHub dakikası doldu). 1 Ocak'ta bir kez CI çalıştır.
 - Bekleyen onay: 5 adımlı ilk kurulum ve "ilk 4 adım bitmeden müşteriye görünmesin" kuralı.
 - Eksik: bildirim ve hatırlatma, karekod, konum kaydetme, hesap silme (mağaza şartı), 6 dil, abonelik, uygulama simgesi.
+
+## 30.12.2026, akşam
+
+- Randevu alma ekranı sadeleşti: 390x844'te kaydırmadan 12 saat görünüyor (önce 3).
+- Fiyatlar bütün ekranlardan kaldırıldı (`lib/texts.ts` içinde `showPrices`).
+- Depo herkese açık. Anahtar, şifre ve kişisel bilgi yazma.

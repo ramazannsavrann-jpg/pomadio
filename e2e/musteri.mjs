@@ -57,7 +57,7 @@ try {
   step('kuaförünü adıyla buldu');
 
   await p.getByText('Merkez Mah. 12').waitFor();
-  await p.getByRole('button', { name: /^Hizmet: Saç, 40 dk, 350 TL/ }).waitFor();
+  await p.getByRole('button', { name: /^Hizmet: Saç, 40 dk$/ }).waitFor();
   await b('Kemal').click();
   await b(day).click();
   await b('16:40').click();
@@ -80,7 +80,7 @@ try {
   assert.deepEqual([wait.customer_name, wait.customer_phone, wait.staff_name, wait.starts], ['Deniz Yılmaz', '0555 111 22 33', 'Kemal', '16:40']);
   await ok(o.rpc('decide_appointment', { p_id: wait.id, p_approve: true }));
   await p.getByText(`${name} onayladı`).waitFor({ timeout: 15_000 });
-  await p.getByText('350 TL').filter({ visible: true }).waitFor();
+  assert.equal(await p.getByText('350 TL').count(), 0, 'fiyat görünüyor');
   // Yol tarifi telefonun haritasına gider
   await p.evaluate(() => { window.__url = null; window.open = (u) => { window.__url = String(u); return null; }; });
   await b('Yol tarifi').click();

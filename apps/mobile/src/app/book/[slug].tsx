@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useCustomer } from '../../lib/customer';
-import { DateField } from '../../lib/calendar';
+import { Calendar } from '../../lib/calendar';
 import { useLoad } from '../../lib/data';
 import { addDays, dayLabel, dayShort, todayIn } from '../../lib/day';
-import { Address } from '../../lib/place';
+import { directionsUrl } from '../../lib/place';
 import { useSession } from '../../lib/session';
 import { run, supabase } from '../../lib/supabase';
-import { money, serviceName, t } from '../../lib/texts';
+import { money, serviceName, showPrices, t } from '../../lib/texts';
 import { useC } from '../../lib/theme';
 import type { ShopPage, Visit } from '../../lib/types';
 import { Btn, Chip, ErrorBox, Icon, Loading, Points, Round, Screen, Select, TinPick, Txt, useAction } from '../../lib/ui';
@@ -25,6 +25,7 @@ export default function Book() {
   const [staff, setStaff] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(from.day ?? null);
   const [time, setTime] = useState<string | null>(from.time ?? null);
+  const [cal, setCal] = useState(false);
   const { busy, error, act } = useAction();
   const { data, error: loadError, reload } = useLoad(async () => {
     const [shop, visits] = await Promise.all([
@@ -66,7 +67,7 @@ export default function Book() {
   }
   const fresh = slots?.key === `${what.id}/${at}/${who?.id}`;
   const starts = fresh ? slots.rows.find(([x]) => x === time)?.[1] : undefined;
-  const labels = services.map((s) => [serviceName(s), `${s.minutes} ${t.min}`, s.price != null && money(s.price)].filter(Boolean).join(', '));
+  const labels = services.map((s) => [serviceName(s), `${s.minutes} ${t.min}`, showPrices && s.price != null && money(s.price)].filter(Boolean).join(', '));
   // Takvimden ileri bir tarih seçilince şerit o günden başlar
   const start = at! > addDays(today!, 13) ? at! : today!;
   const strip = Array.from({ length: 14 }, (_, i) => addDays(start, i)).filter((d) => d <= addDays(today!, shop.max_days_ahead));
@@ -96,8 +97,8 @@ export default function Book() {
         </View>) : undefined}
       footer={<>
         <ErrorBox text={error} />
-        <Txt kind="soft" style={{ textAlign: 'center' }}>{t.afterApprove}</Txt>
-        <Btn title={t.request} detail={time ? `${who ? `${who.name}, ` : ''}${time}` : undefined} busy={busy} disabled={!starts} onPress={send} />
+        <Txt kind="soft" style={{ textAlign: 'center' }}>{starts ? t.afterApprove : t.pickTime}</Txt>
+        <Btn title={t.request} detail={time ? `${at === today ? t.today : dayShort(at!)} ${time}${who ? `, ${who.name}` : ''}` : undefined} busy={busy} disabled={!starts} onPress={send} />
       </>}>
       {next && (
         <Pressable accessibilityRole="button" onPress={() => router.push(`/visit/${next.id}`)}
@@ -108,28 +109,43 @@ export default function Book() {
           </View>
           <Icon name="next" color={C.actInk} />
         </Pressable>)}
-      <Address shop_name={shop.name} address={shop.address} district={shop.district} region={shop.region} />
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {shop.phone && <Btn small tone="plain" title={t.callShop} onPress={() => Linking.openURL(`tel:${shop.phone}`)} />}
-        {!mine && <Btn small tone="plain" title={t.makeMine} onPress={() => { me.set({ slug: shop.slug, staff: null }); router.dismissTo(`/book/${shop.slug}`); }} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {shop.address ? <>
+          <Icon name="pin" color={C.star} />
+          <View style={{ flex: 1 }}>
+            <Txt numberOfLines={1}>{shop.address}</Txt>
+            <Txt kind="soft" style={{ fontSize: 15, lineHeight: 20 }}>{shop.district}, {shop.region}</Txt>
+          </View>
+          <Btn small tone="plain" title={t.directions} style={{ minHeight: 48 }} onPress={() => Linking.openURL(directionsUrl({ shop_name: shop.name, address: shop.address, district: shop.district, region: shop.region }))} />
+        </> : <Txt kind="soft" style={{ flex: 1 }}>{shop.district}, {shop.region}</Txt>}
+        {shop.phone && <Round icon="phone" size={48} label={t.callShop} onPress={() => Linking.openURL(`tel:${shop.phone}`)} />}
       </View>
-      <Select label={t.what} value={labels[services.indexOf(what)]} options={labels} onChange={(v) => { setService(services[labels.indexOf(v)].id); setTime(null); }} />
-      {choice && <TinPick people={people} any value={who?.id ?? ANY} onPick={(id) => { setStaff(id); setTime(null); }} />}
-      <DateField value={at!} onChange={(d) => { setDay(d); setTime(null); }} min={today!} max={addDays(today!, shop.max_days_ahead)} today={today!} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
-        {strip.map((d) => {
-          const on = d === at;
-          return (
-            <Pressable key={d} accessibilityRole="button" accessibilityLabel={dayLabel(d)} aria-selected={on} onPress={() => { setDay(d); setTime(null); }}
-              style={{ width: 70, height: 72, borderRadius: 24, backgroundColor: on ? C.act : C.soft, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontSize: 14, lineHeight: 20, color: on ? C.actInk : C.ink }}>{d === today ? t.today : dayShort(d)}</Txt>
-              <Txt kind="strong" style={{ fontSize: 22, lineHeight: 28, color: on ? C.actInk : C.ink }}>{Number(d.slice(8))}</Txt>
-            </Pressable>);
-        })}
-      </ScrollView>
-      {fresh && slots.rows.length === 0 && <Txt style={{ fontSize: 17 }}>{t.noSlotDay}</Txt>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {fresh && slots.rows.map(([x]) => <Chip key={x} big title={x} on={x === time} onPress={() => setTime(x)} style={{ flexBasis: '30%', maxWidth: '32%', flexGrow: 1 }} />)}
+      {!mine && <Btn small tone="plain" title={t.makeMine} style={{ alignSelf: 'flex-start' }} onPress={() => { me.set({ slug: shop.slug, staff: null }); router.dismissTo(`/book/${shop.slug}`); }} />}
+      <View style={{ marginTop: 12, gap: 14 }}>
+        <Select slim label={t.what} value={labels[services.indexOf(what)]} options={labels} onChange={(v) => { setService(services[labels.indexOf(v)].id); setTime(null); }} />
+        {choice && <TinPick people={people} any value={who?.id ?? ANY} onPick={(id) => { setStaff(id); setTime(null); }} />}
+      </View>
+      <View style={{ marginTop: 12, gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Txt kind="h2" style={{ flex: 1 }}>{at === today ? `${t.today}, ` : ''}{dayLabel(at!)}</Txt>
+          <Round icon="list" size={48} label={`${t.pickDate}: ${dayLabel(at!)}`} onPress={() => setCal(true)} />
+        </View>
+        <Calendar open={cal} onClose={() => setCal(false)} value={at!} onChange={(d) => { setDay(d); setTime(null); }} min={today!} max={addDays(today!, shop.max_days_ahead)} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+          {strip.map((d) => {
+            const on = d === at;
+            return (
+              <Pressable key={d} accessibilityRole="button" accessibilityLabel={dayLabel(d)} aria-selected={on} onPress={() => { setDay(d); setTime(null); }}
+                style={{ width: 62, height: 64, borderRadius: 22, backgroundColor: on ? C.act : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <Txt style={{ fontSize: 14, lineHeight: 18, color: on ? C.actInk : C.mut }}>{d === today ? t.today : dayShort(d)}</Txt>
+                <Txt kind="strong" style={{ fontSize: 21, lineHeight: 27, color: on ? C.actInk : C.ink }}>{Number(d.slice(8))}</Txt>
+              </Pressable>);
+          })}
+        </ScrollView>
+        {fresh && slots.rows.length === 0 && <Txt style={{ fontSize: 17 }}>{t.noSlotDay}</Txt>}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 }}>
+          {fresh && slots.rows.map(([x]) => <View key={x} style={{ width: '25%', paddingHorizontal: 4 }}><Chip title={x} on={x === time} onPress={() => setTime(x)} style={{ minHeight: 48, paddingHorizontal: 4 }} /></View>)}
+        </View>
       </View>
     </Screen>
   );

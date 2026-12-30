@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useLoad } from '../lib/data';
 import { useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
-import { money, serviceName, t } from '../lib/texts';
+import { money, serviceName, showPrices, t } from '../lib/texts';
 import type { Audience, CatalogItem, Service } from '../lib/types';
 import { Btn, Check, Chip, ErrorBox, Field, Loading, Screen, Segment, Select, Sheet, useAction } from '../lib/ui';
 
@@ -68,7 +68,7 @@ export default function Services() {
           <Check key={r.key} title={serviceName(r)} on={r.on} last={i === list.length - 1} onPress={() => set(r.key, { on: !r.on })}
             right={r.on && <View style={{ flexDirection: 'row', gap: 6 }}>
               <Select small label={serviceName(r)} value={`${r.minutes} ${t.min}`} options={lengths} onChange={(v) => set(r.key, { minutes: parseInt(v, 10) })} />
-              <Chip on={false} title={r.price != null ? money(r.price) : t.writePrice} label={`${serviceName(r)}, ${t.price}`} onPress={() => { setPricing(r.key); setAmount(r.price != null ? String(r.price).replace('.', ',') : ''); }} />
+              {showPrices && <Chip on={false} title={r.price != null ? money(r.price) : t.writePrice} label={`${serviceName(r)}, ${t.price}`} onPress={() => { setPricing(r.key); setAmount(r.price != null ? String(r.price).replace('.', ',') : ''); }} />}
             </View>} />))}
       </View>
       <Btn tone="plain" title={t.ownService} onPress={() => setAdding(true)} />

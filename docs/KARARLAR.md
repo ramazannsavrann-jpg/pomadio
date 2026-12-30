@@ -10,7 +10,7 @@
 - Hatırlatma: 30 dakika veya 1 saat önce.
 - Uzun süredir gelmeyenler: gün sayısını kuaför belirler, başlangıç 30.
 - WhatsApp: uygulama mesaj atmaz, yalnız "WhatsApp'ta paylaş" ve tek hazır metin.
-- Ücret: ilk ay ücretsiz, sonra 1000 TL/ay. Komisyon yok, müşteri ücretsiz.
+- Komisyon yok, müşteri ücretsiz. Fiyat şimdilik ne ekranda ne belgede yazılır (`showPrices` kapalı, 30.12.2026).
 - Diller: tr, en, ar, de, es, pt, fr.
 
 ## Öneri olarak kodlanan başlangıç değerleri
@@ -25,6 +25,13 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 - Yeni özellik, yeni izin, yeni telefon parçası (native paket) veya ödeme değişikliği mağaza sürümüyle çıkar.
 - runtimeVersion "fingerprint": telefon parçası değişen güncelleme eski sürüme yanlışlıkla gitmez.
 - Expo ücretsiz planı ayda 1.000 güncelleme alan kişiye kadar. Aşılmadan önce Ramazan'a sorulur.
+
+## Ekran kuralları (30.12.2026)
+
+- Dolu renk yalnız seçili olana ve ana düğmeye verilir; yol tarifi gibi yan işler açık tonda kalır.
+- Aynı bilgi ekranda iki kez yazılmaz. Her şeyi kutuya koyma, yakınlık ve boşlukla grupla.
+- Randevu ekranında boş saatler kaydırmadan görünür. Dokunma alanı en az 48.
+- Onaylı örnek: `docs/ekranlar/onayli-randevu-*.png`. Kurallar Impeccable'ın yazılı rehberinden, programı kurulmadı.
 
 ## Renk kuralı
 

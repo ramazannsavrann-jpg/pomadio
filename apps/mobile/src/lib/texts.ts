@@ -62,7 +62,7 @@ export const tr = {
   settingsTitle: 'Dükkan', services: 'Hizmetlerim ve süreleri', hours: 'Çalışma saatleri',
   hoursOf: (n: string) => `${n} saatleri`, hoursSub: 'Bu saatlerin dışında randevu açılmaz.', closed: 'Kapalı', open: 'Açık', opens: 'Açılış', closes: 'Kapanış', starts: 'Başlangıç', ends: 'Bitiş', until: (a: string, b: string) => `${a} - ${b}`,
   cancelLimit: 'Müşteri en geç ne zaman iptal etsin?', before: (m: number) => m === 0 ? 'Her zaman' : m < 60 ? `${m} dakika önce` : `${m / 60} saat önce`,
-  pickDate: 'Tarih seç', prevMonth: 'Önceki ay', nextMonth: 'Sonraki ay', aheadLimit: 'Müşteri kaç gün sonrasına randevu alsın?', aheadDays: (n: number) => `${n} gün`,
+  pickDate: 'Tarih seç', pickTime: 'Bir saat seç.', prevMonth: 'Önceki ay', nextMonth: 'Sonraki ay', aheadLimit: 'Müşteri kaç gün sonrasına randevu alsın?', aheadDays: (n: number) => `${n} gün`,
   dayOff: 'Bir gün kapat', pickDay: 'Gün seç', openAgain: 'Yeniden aç',
   lunch: 'Öğle arası', hoursWrong: 'Kapanış saati açılıştan farklı olmalı, mola bitişi başlangıçtan sonra olmalı.',
   autoApprove: 'İstekleri kendiliğinden onayla', staffChoice: 'Müşteri çalışan seçebilsin',
@@ -111,5 +111,7 @@ export function errorText(e: unknown) {
   return t.error[m] ?? t.error.unknown;
 }
 
+/** Fiyat şimdilik hiçbir ekranda yazmaz (Ramazan, 30.12.2026). Açmak için true yap. */
+export const showPrices = false as boolean;
 /** Fiyat. Yeni ülke açılınca para birimi dükkanın ülkesinden gelecek. */
 export const money = (n: number) => `${Number(n).toLocaleString(t.locale, { maximumFractionDigits: 2 })} TL`;
