@@ -4,8 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "npm run typecheck --workspace mobile",
+    "web": "npm run web --workspace mobile"
   },
-  "engines": { "node": ">=22" },
-  "devDependencies": { "pg": "^8.16.0" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "pg": "^8.16.0",
+    "playwright-core": "^1.66.1"
+  },
+  "workspaces": [
+    "apps/*"
+  ]
 }

@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Pomadio",
+    "slug": "pomadio",
+    "scheme": "pomadio",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "runtimeVersion": { "policy": "fingerprint" },
+    "updates": { "checkAutomatically": "ON_LOAD", "fallbackToCacheTimeout": 0 },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.aisaasavran.pomadio" },
+    "android": {
+      "package": "com.aisaasavran.pomadio",
+      "adaptiveIcon": {
+        "backgroundColor": "#14213D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": { "favicon": "./assets/favicon.png", "output": "single" },
+    "plugins": ["expo-router"]
+  }
+}

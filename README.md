@@ -25,3 +25,14 @@ TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres npm test
 ```
 
 Testler `pomadio_test` veritabanını silip yeniden kurar.
+
+## Uygulamayı yerelde denemek
+
+`dev/sunucu.mjs` Supabase yerine geçer (PostgREST programı gerekir):
+
+```
+POSTGREST=/yol/postgrest node dev/sunucu.mjs
+npm run web
+```
+
+Baştan sona deneme: `cd apps/mobile && npx expo export --platform web`, sonra `node e2e/kuafor.mjs`.

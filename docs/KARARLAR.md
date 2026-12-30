@@ -4,7 +4,7 @@
 - Tek uygulama: girişte müşteri veya kuaför seçilir. Android ve iPhone.
 - Müşteri önce Kadın veya Erkek kuaförü seçer. Dükkan türü: erkek, kadın, ikisi.
 - Kuaför hazır listeden verdiği hizmetleri işaretler (kadın 21, erkek 19), kendisi de ekler.
-- Müşteri çalışanı seçer ya da "fark etmez" der. Hizmet başta herkese açıktır, kuaför isterse sınırlar.
+- Müşteri çalışanı seçer ya da "fark etmez" der. Çalışan başta bütün hizmetleri verir; dükkan sahibi her çalışanın verdiği hizmetleri tek tek seçer.
 - Çalışma saati, öğle arası ve hizmet süresi kuaföre aittir, boş saatler buna göre çıkar.
 - Randevu kuaför onaylayınca kesinleşir. Yeni istekte kuaföre bildirim gider.
 - Hatırlatma: 30 dakika veya 1 saat önce.
@@ -17,3 +17,11 @@
 
 Yanıt süresi 15 dk, en yakın randevu 30 dk, en uzak 30 gün, müşteri iptali 1 saat öncesine kadar,
 aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle arası 13:00-14:00.
+
+## Güncelleme kuralı
+
+- Küçük düzeltme mağazaya gitmez: expo-updates ile açılışta iner, "Yenile" ile veya sonraki açılışta geçerli olur.
+- Bu yolla yalnız hata, metin, çeviri, renk ve yerleşim düzeltmesi gönderilir. Apple yeni özelliği bu yolla istemiyor.
+- Yeni özellik, yeni izin, yeni telefon parçası (native paket) veya ödeme değişikliği mağaza sürümüyle çıkar.
+- runtimeVersion "fingerprint": telefon parçası değişen güncelleme eski sürüme yanlışlıkla gitmez.
+- Expo ücretsiz planı ayda 1.000 güncelleme alan kişiye kadar. Aşılmadan önce Ramazan'a sorulur.

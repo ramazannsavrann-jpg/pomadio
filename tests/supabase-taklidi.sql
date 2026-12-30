@@ -8,7 +8,8 @@ create schema auth;
 grant usage on schema extensions, auth, public to anon, authenticated;
 create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}');
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
 $$;
 -- Supabase varsayılanı: public içindeki yeni nesneler bu rollere açık gelir
 alter default privileges in schema public grant all on tables to anon, authenticated;

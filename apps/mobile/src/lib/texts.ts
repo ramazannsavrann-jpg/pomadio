@@ -1,0 +1,88 @@
+// Bütün arayüz metinleri. Diğer 6 dil 7. aşamada aynı biçimle eklenecek (type Texts).
+export const tr = {
+  locale: 'tr-TR',
+  appName: 'Pomadio',
+  welcome: 'Randevunu bekleme, seç.',
+  iAmCustomer: 'Müşteriyim',
+  iAmShop: 'Kuaförüm',
+  customerSoon: 'Müşteri tarafı hazırlanıyor.',
+  login: 'Giriş yap', signup: 'Hesap aç', logout: 'Çıkış yap',
+  haveAccount: 'Hesabım var', noAccount: 'Yeni hesap aç',
+  email: 'E-posta', password: 'Şifre', passwordHint: 'En az 8 karakter', yourName: 'Adın soyadın',
+  checkMail: 'E-postana gelen bağlantıya dokun, sonra giriş yap.',
+  save: 'Kaydet', saved: 'Kaydedildi', cancel: 'Vazgeç', close: 'Kapat', back: 'Geri', next: 'Devam et', retry: 'Yeniden dene',
+  search: 'Ara', none: 'Kayıt yok',
+  newShop: 'Dükkanını kaydet', newShopSub: 'Müşterilerin seni bu bilgilerle bulur.',
+  shopName: 'Dükkan adı', shopKind: 'Dükkan türü',
+  men: 'Erkek kuaförü', women: 'Kadın kuaförü', both: 'İkisi',
+  region: 'İl', district: 'İlçe', openShop: 'Dükkanımı aç',
+  joinWithCode: 'Davet kodum var', inviteCode: 'Davet kodu', join: 'Dükkana katıl',
+  joinSub: 'Kodu çalıştığın dükkanın sahibinden al.',
+  servicesTitle: 'Hangi işleri yapıyorsun?', servicesSub: 'Seçmediğin hizmeti müşteri görmez.',
+  menServices: 'Erkek hizmetleri', womenServices: 'Kadın hizmetleri',
+  ownService: 'Listede olmayanı kendin yaz', serviceName: 'Hizmet adı', add: 'Ekle',
+  selected: (n: number) => `${n} hizmet seçili`, min: 'dk',
+  tabToday: 'Randevular', tabStaff: 'Çalışanlar', tabSettings: 'Ayarlar',
+  requests: (n: number) => `${n} yeni istek`, approve: 'Onayla', reject: 'Reddet',
+  respondBy: (t: string) => `${t} saatine kadar yanıtla`,
+  today: 'Bugün', prevDay: 'Önceki gün', nextDay: 'Sonraki gün', everyone: 'Herkes',
+  emptyDay: 'Bu gün için randevu yok.', addAppointment: 'Randevu ekle',
+  pending: 'Onayını bekliyor', done: 'Geldi', no_show: 'Gelmedi', approved: '', byPhone: 'Elle eklendi',
+  call: 'Ara', markNoShow: 'Gelmedi olarak işaretle', markCame: 'Geldi olarak düzelt',
+  cancelAppointment: 'Randevuyu iptal et', cancelSure: 'Müşterinin randevusu iptal olur. Emin misin?', yesCancel: 'Evet, iptal et',
+  manualTitle: 'Randevu ekle', who: 'Kime?', what: 'Hizmet', day: 'Gün', time: 'Saat', otherTime: 'Başka saat seç',
+  noSlot: 'Bu gün boş saat yok. Başka saat seçebilirsin.', customerName: 'Müşteri adı', phoneOptional: 'Telefon (isteğe bağlı)',
+  saveAppointment: 'Randevuyu kaydet',
+  staffTitle: 'Çalışanlarım', staffSub: 'Müşteri kime geleceğini buradan görür.', addStaff: 'Çalışan ekle',
+  allServices: 'Bütün hizmetler', someServices: (n: number, all: number) => `${all} hizmetten ${n} tanesi`, noServices: 'Hizmet seçilmedi',
+  inactive: 'Çalışmıyor', staffName: 'Adı', staffServices: 'Verdiği hizmetler', staffServicesSub: 'İşareti kaldırdığın hizmeti müşteri bu kişiden alamaz.',
+  selectAll: 'Hepsini seç', clearAll: 'Hepsini kaldır',
+  ownHours: 'Kendi çalışma saati olsun', ownHoursEdit: 'Saatlerini ayarla', working: 'Burada çalışıyor',
+  invite: 'Kendi telefonundan girsin', inviteSub: 'Kodu çalışanına gönder. 7 gün geçerlidir, bir kez kullanılır.',
+  makeCode: 'Davet kodu oluştur', shareCode: 'Kodu paylaş', linked: 'Kendi hesabı bağlı',
+  inviteText: (shop: string, code: string) => `${shop} seni Pomadio'ya davet etti. Uygulamada "Kuaförüm" seç, davet kodunu yaz: ${code}`,
+  settingsTitle: 'Ayarlar', services: 'Hizmetlerim ve süreleri', hours: 'Çalışma saatleri',
+  hoursOf: (n: string) => `${n} saatleri`, hoursSub: 'Bu saatlerin dışında randevu açılmaz.', closed: 'Kapalı',
+  lunch: 'Öğle arası', hoursWrong: 'Kapanış saati açılıştan farklı olmalı, mola bitişi başlangıçtan sonra olmalı.',
+  autoApprove: 'İstekleri kendiliğinden onayla', staffChoice: 'Müşteri çalışan seçebilsin',
+  shareLink: 'Randevu linkimi paylaş', shareText: (shop: string, link: string) => `${shop} için randevunu buradan alabilirsin: ${link}`,
+  updateReady: 'Yeni sürüm hazır.', updateNow: 'Yenile',
+  days: ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'],
+  error: {
+    slot_taken: 'Bu saat az önce doldu. Başka saat seç.',
+    already_decided: 'Bu istek zaten yanıtlandı.',
+    request_expired: 'İsteğin süresi doldu, saat yeniden açıldı.',
+    cannot_cancel: 'Bu randevu artık iptal edilemez.',
+    cannot_mark: 'Randevu saati gelmeden işaretlenemez.',
+    invite_invalid: 'Kod yanlış veya süresi dolmuş.',
+    already_staff: 'Bu dükkana zaten bağlısın.',
+    shop_exists: 'Bu hesapla açılmış bir dükkan var.',
+    'Invalid login credentials': 'E-posta veya şifre yanlış.',
+    'User already registered': 'Bu e-postayla hesap var. Giriş yap.',
+    network: 'Bağlantı kurulamadı. İnternetini kontrol et.',
+    unknown: 'Bir sorun oldu. Yeniden dene.',
+  } as Record<string, string>,
+  service: {
+    w_cut: 'Kesim', w_fringe: 'Perçem', w_blowdry: 'Fön', w_wavy_blowdry: 'Kırık fön', w_curling: 'Maşa',
+    w_root_color: 'Dip boya', w_full_color: 'Komple boya', w_highlights: 'Röfle', w_ombre: 'Ombre ve balyaj',
+    w_bleach: 'Saç açma', w_perm: 'Perma', w_keratin: 'Keratin bakımı', w_brazilian: 'Brezilya fönü',
+    w_updo: 'Topuz', w_engagement: 'Nişan başı', w_bridal: 'Gelin başı', w_makeup: 'Makyaj', w_brow: 'Kaş',
+    w_wax: 'Ağda', w_manicure: 'Manikür', w_pedicure: 'Pedikür',
+    m_cut: 'Saç', m_fade: 'Modelli kesim, fade', m_shave: 'Sakal', m_beard_shape: 'Sakal şekillendirme',
+    m_cut_shave: 'Saç + sakal', m_kids: 'Çocuk tıraşı', m_neck: 'Ense tıraşı', m_wash_blowdry: 'Yıkama ve fön',
+    m_face_wax: 'Yüz ağdası', m_brow: 'Kaş', m_mask: 'Maske', m_skin_care: 'Cilt bakımı',
+    m_hair_color: 'Saç boya', m_beard_color: 'Sakal boya', m_keratin: 'Keratin bakımı',
+    m_straighten: 'Kalıcı düzleştirme', m_perm: 'Perma', m_all: 'Hepsi', m_groom: 'Damat tıraşı',
+  } as Record<string, string>,
+};
+export type Texts = typeof tr;
+export const t: Texts = tr;
+
+export const serviceName = (s: { code?: string | null; custom_name?: string | null }) =>
+  s.custom_name ?? t.service[s.code ?? ''] ?? s.code ?? '';
+
+export function errorText(e: unknown) {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/fetch|network/i.test(m)) return t.error.network;
+  return t.error[m] ?? t.error.unknown;
+}
