@@ -67,3 +67,11 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 
 - Tanıtım ve karekod sayfası için Ramazan'ın önerisi: aisaasavran.com/uygulamalar/pomadio. Uygulama alt klasörde açılacağı için derlemede `baseUrl` gerekir.
 - Veritabanı kararı uygulama gerçek telefonda denenmeye hazır olunca verilir. Supabase ücretsiz planında yer yok (en çok 2 açık proje). Seçenekler Ramazan'a sorulmadan ücretli hizmet açılmaz.
+
+### Sunucu araştırması (30.12.2026, belgelere dayanır, denenmedi)
+
+- **Neon ücretsiz:** veritabanı uyuyor (PostgreSQL, btree_gist, PostgREST uyumlu Data API). Engeller: giriş sistemi belgelerinde React Native / Expo yok ve HTTP-only çerez kullanıyor; ayda 100 CU-saat var, dakikalık zamanlayıcı veritabanını hep uyanık tutarsa 0,25 x 730 = 182 CU-saat eder ve hizmet ayın ortasında durur.
+- **Neon ücretli (Launch):** hep açık en küçük boy yaklaşık 182 x 0,106 = 19 dolar/ay, artı depolama. Giriş sorunu sürer.
+- **Supabase, Pomadio için ayrı organizasyon, Pro:** 25 dolar/ay, kod değişmez, günlük yedek var. Mevcut organizasyon yükseltilirse üç proje yaklaşık 45 dolar olur.
+- İkinci kişisel hesapla ücretsiz sınır aşılmaz.
+- Öneri: sunucu gerektirmeyen işler bitene kadar para harcanmaz, sonra ayrı Supabase organizasyonu. Karar Ramazan'da.
