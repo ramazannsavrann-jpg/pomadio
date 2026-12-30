@@ -6,8 +6,7 @@ import { useSession, useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
 import type { Score } from '../lib/types';
-import { Btn, Card, ErrorBox, Icon, Row, Screen, Toggle, Txt, useAction } from '../lib/ui';
-import { Points } from './team';
+import { Btn, Card, ErrorBox, Icon, Points, Row, Screen, Toggle, Txt, useAction } from '../lib/ui';
 
 const Go = ({ title, to }: { title: string; to: Href }) => (
   <Row label={title} onPress={() => router.push(to)}>
@@ -33,6 +32,7 @@ export default function Settings() {
         <View>
           <Go title={t.services} to="/services" />
           <Go title={t.hours} to="/hours" />
+          <Go title={t.addressTitle} to="/address" />
         </View>
         <Card style={{ paddingVertical: 10, gap: 0 }}>
           <Toggle title={t.staffChoice} on={shop.staff_choice} onChange={(staff_choice) => set({ staff_choice })} />

@@ -448,3 +448,47 @@ test('günün boş aralıkları', async () => {
   assert.deepEqual(await free(u, elif), []);
   await fails(as(await newUser('Yabancı'), 'select * from free_ranges($1, $2)', [shop, monday]), 'not_found');
 });
+
+test('kuaför listesi: fiyat, ilk üç boş saat, ilçe, hizmet ve ada göre', async () => {
+  await as(owner, 'update services set price = 350 where id = $1', [cut]);
+  const list = async (aud, o = {}) => as(null, 'select * from browse_shops($1, $2, $3, $4, $5, $6, $7)',
+    [aud, 'TR', 'Antalya', o.district ?? null, o.code ?? 'm_cut', monday, o.q ?? null]);
+  let [r] = await list('men');
+  assert.deepEqual([r.name, Number(r.price), r.staff_count, r.score, r.times], ['Örnek Kuaför', 350, 3, null, ['09:00', '09:40', '10:20']]);
+  for (const s of [elif, ayse, mehmet]) await request(await newUser('M'), await at(monday, '09:00'), s);
+  [r] = await list('men');
+  assert.deepEqual(r.times, ['09:40', '10:20', '11:00']);
+  assert.equal((await list('men', { district: 'Kaş' })).length, 0);
+  assert.equal((await list('men', { code: 'm_groom' })).length, 0, 'vermediği hizmet');
+  assert.equal((await list('women', { code: 'm_cut' })).length, 0);
+  assert.equal((await list('men', { q: 'ORNEK' })).length, 1);
+  // bugün boş saati olmayan dükkan da görünür ama en altta
+  const o2 = await newUser('Kapalı');
+  await as(o2, `select create_shop('Aaa Berber', 'men', 'TR', 'Antalya', 'Kumluca', $1, 'K')`, [TZ]);
+  await as(o2, `delete from work_hours`);
+  assert.deepEqual((await list('men')).map((x) => [x.name, x.times.length]), [['Örnek Kuaför', 3], ['Aaa Berber', 0]]);
+  await pool.query('update shops set published = false where id = $1', [shop]);
+  assert.equal((await list('men')).length, 1);
+});
+
+test('müşteri yalnız kendi randevularını görür; iptal ve puan hakkı doğru', async () => {
+  const m = await newUser('Deniz'), other = await newUser('Başka');
+  const mine = (u, id = null) => as(u, 'select * from my_appointments($1)', [id]);
+  const a = await request(m, await at(monday, '09:00'), elif);
+  await as(owner, `update shops set address = 'Merkez Mah. 12', phone = '0500' where id = $1`, [shop]);
+  let [r] = await mine(m);
+  assert.deepEqual([r.status, r.starts, r.minutes, r.staff_name, r.address, r.can_cancel, r.can_rate], ['pending', '09:00', 40, 'Elif', 'Merkez Mah. 12', true, false]);
+  assert.equal((await mine(other)).length, 0);
+  assert.equal((await mine(other, a.id)).length, 0);
+  await denied(mine(null));
+  await pool.query(`update appointments set respond_by = now() where id = $1`, [a.id]);
+  assert.deepEqual([(await mine(m))[0].status, (await mine(m))[0].can_cancel], ['expired', false]);
+  await pool.query(`update appointments set status = 'approved', during = tstzrange(now() + interval '50 min', now() + interval '90 min') where id = $1`, [a.id]);
+  assert.equal((await mine(m))[0].can_cancel, false, 'son 1 saat');
+  await as(owner, 'update shops set cancel_minutes = 30 where id = $1', [shop]);
+  assert.equal((await mine(m))[0].can_cancel, true);
+  await pool.query(`update appointments set during = tstzrange(now() - interval '90 min', now() - interval '50 min') where id = $1`, [a.id]);
+  assert.deepEqual([(await mine(m))[0].status, (await mine(m))[0].can_rate], ['done', true]);
+  await as(m, 'select rate_appointment($1, 5, 5)', [a.id]);
+  assert.equal((await mine(m))[0].can_rate, false);
+});

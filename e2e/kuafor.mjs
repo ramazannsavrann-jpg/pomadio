@@ -35,9 +35,9 @@ const pick = async (p, label, value, short) => {
 const stamp = Date.now();
 try {
   const { p, b, shot } = await open();
-  await b('Kuaförüm').waitFor();
+  await b('Dükkan sahibiyim ya da çalışanım').waitFor();
   await shot('01-giris');
-  await b('Kuaförüm').click();
+  await b('Dükkan sahibiyim ya da çalışanım').click();
   await p.getByLabel('Adın soyadın').fill('Elif Sahip');
   await p.getByLabel('E-posta').fill(`elif${stamp}@ornek.test`);
   await p.getByLabel('Şifre').fill('deneme-sifre-1');
@@ -189,7 +189,7 @@ try {
 
   // Çalışan kendi telefonundan
   const w = await open();
-  await w.b('Kuaförüm').click();
+  await w.b('Dükkan sahibiyim ya da çalışanım').click();
   await w.p.getByLabel('Adın soyadın').fill('Ayşe Çalışan');
   await w.p.getByLabel('E-posta').fill(`ayse${stamp}@ornek.test`);
   await w.p.getByLabel('Şifre').fill('deneme-sifre-3');
@@ -218,7 +218,7 @@ try {
   step('sayfa yenilenince oturum açık kaldı');
   await p.getByRole('tab', { name: 'Dükkan' }).click();
   await b('Çıkış yap').click();
-  await b('Kuaförüm').click();
+  await b('Dükkan sahibiyim ya da çalışanım').click();
   await b('Hesabım var').click();
   await p.getByLabel('E-posta').fill(`elif${stamp}@ornek.test`);
   await p.getByLabel('Şifre').fill('yanlis-sifre');
@@ -231,7 +231,7 @@ try {
 
   // Erkek kuaförü koyu görünür
   const e = await open();
-  await e.b('Kuaförüm').click();
+  await e.b('Dükkan sahibiyim ya da çalışanım').click();
   await e.p.getByLabel('Adın soyadın').fill('Mehmet Usta');
   await e.p.getByLabel('E-posta').fill(`mehmet${stamp}@ornek.test`);
   await e.p.getByLabel('Şifre').fill('deneme-sifre-4');

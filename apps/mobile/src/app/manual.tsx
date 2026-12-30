@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { DateField } from '../lib/calendar';
 import { useLoad } from '../lib/data';
-import { addDays, dayLabel, quarterHours, todayIn } from '../lib/day';
+import { quarterHours, todayIn } from '../lib/day';
 import { useSession, useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { serviceName, t } from '../lib/texts';
 import type { Service, Staff } from '../lib/types';
-import { Btn, Chip, ErrorBox, Field, Loading, Round, Screen, Select, TinPick, Txt, useAction } from '../lib/ui';
+import { Btn, Chip, ErrorBox, Field, Loading, Screen, Select, TinPick, Txt, useAction } from '../lib/ui';
 
 export default function Manual() {
   const shop = useShop();
@@ -48,7 +49,6 @@ export default function Manual() {
   });
 
   const labels = offered.map((x) => `${serviceName(x)}, ${x.minutes} ${t.min}`);
-  const move = (n: number) => { const d = addDays(day, n); if (d >= today) { setDay(d); setTime(null); } };
 
   return (
     <Screen back title={t.manualTitle} sub={t.manualSub}
@@ -60,11 +60,7 @@ export default function Manual() {
       {offered.length === 0 ? <Txt kind="soft">{t.noServices}</Txt>
         : <Select label={t.what} value={what ? labels[offered.indexOf(what)] : null} options={labels}
           onChange={(v) => { setService(offered[labels.indexOf(v)].id); setTime(null); }} />}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Round icon="back" label={t.prevDay} onPress={() => move(-1)} />
-        <Txt kind="strong" style={{ flex: 1, textAlign: 'center', fontSize: 18 }}>{day === today ? t.today : dayLabel(day)}</Txt>
-        <Round icon="next" label={t.nextDay} onPress={() => move(1)} />
-      </View>
+      <DateField value={day} onChange={(d) => { setDay(d); setTime(null); }} min={today} today={today} />
       {slots?.length === 0 && <Txt kind="soft">{t.noSlot}</Txt>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {slots?.map((x) => <Chip key={x} big title={x} on={x === time} onPress={() => setTime(x)} style={{ flexBasis: '30%', maxWidth: '32%', flexGrow: 1 }} />)}

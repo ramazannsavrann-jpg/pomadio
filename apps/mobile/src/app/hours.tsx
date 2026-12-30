@@ -90,6 +90,11 @@ export default function Hours() {
           await run(supabase.from('shops').update({ cancel_minutes: limits.find((m) => t.before(m) === v) }).eq('id', shop.id).select('id'));
           await reloadShop();
         })} />}
+      {!staff && <Select label={t.aheadLimit} value={t.aheadDays(shop.max_days_ahead)} options={[7, 14, 30, 60, 90, 180].map(t.aheadDays)}
+        onChange={(v) => act(async () => {
+          await run(supabase.from('shops').update({ max_days_ahead: parseInt(v, 10) }).eq('id', shop.id).select('id'));
+          await reloadShop();
+        })} />}
       <Select label={t.dayOff} value={null} placeholder={t.pickDay} options={nextDays.map(dayLabel)} onChange={closeDay} />
       {off?.map((o) => (
         <Row key={o.id} last>

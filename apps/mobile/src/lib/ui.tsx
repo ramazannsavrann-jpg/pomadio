@@ -11,6 +11,7 @@ import { font, useC, useWide } from './theme';
 
 const paths = {
   search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.8 15.8L21 21', down: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+  pin: 'M12 21c4.5-4.8 7-8.2 7-11.3A7 7 0 0 0 5 9.7C5 12.8 7.5 16.2 12 21zM12 12a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z', list: 'M5 6h14v14H5zM5 11h14M9 3v4M15 3v4',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.5l4.5 4.5L19 7',
   phone: 'M6 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 6 6l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4 5.7 2 2 0 0 1 6 3.5z',
 };
@@ -59,10 +60,10 @@ export function Round({ icon, label, onPress, main, size = 46 }: { icon: IconNam
   );
 }
 
-export function Chip({ title, on, onPress, big, style }: { title: string; on: boolean; onPress: () => void; big?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Chip({ title, label, on, onPress, big, style }: { title: string; label?: string; on: boolean; onPress: () => void; big?: boolean; style?: StyleProp<ViewStyle> }) {
   const C = useC();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} aria-selected={on} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? title} aria-selected={on} onPress={onPress}
       style={[s.chip, big && s.chipBig, { backgroundColor: on ? C.act : C.soft }, style]}>
       <Text style={[s.chipText, big && { fontSize: 20 }, { color: on ? C.actInk : C.ink }]}>{title}</Text>
     </Pressable>
@@ -94,7 +95,8 @@ export function Tin({ name, i, size = 60, on }: { name: string; i: number; size?
     </View>
   );
 }
-export function TinPick({ people, value, onPick }: { people: { id: string; name: string }[]; value?: string; onPick: (id: string) => void }) {
+export function TinPick({ people, value, onPick, any }: { people: { id: string; name: string }[]; value?: string; onPick: (id: string) => void; any?: boolean }) {
+  const C = useC();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
       {people.map((p, i) => (
@@ -102,7 +104,26 @@ export function TinPick({ people, value, onPick }: { people: { id: string; name:
           <Tin name={p.name} i={i} on={p.id === value} />
           <Txt numberOfLines={1} kind={p.id === value ? 'strong' : undefined} style={{ maxWidth: 96 }}>{p.name}</Txt>
         </Pressable>))}
+      {any && (
+        <Pressable accessibilityRole="button" accessibilityLabel={t.anyone} aria-selected={value === 'any'} onPress={() => onPick('any')} style={{ alignItems: 'center', minWidth: 78, gap: 4 }}>
+          <View style={{ borderWidth: 3, borderColor: value === 'any' ? C.act : 'transparent', borderRadius: 40, padding: 3 }}>
+            <View style={{ width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderStyle: 'dashed', borderColor: C.mut }} />
+          </View>
+          <Txt kind={value === 'any' ? 'strong' : undefined}>{t.anyone}</Txt>
+        </Pressable>)}
     </ScrollView>
+  );
+}
+
+/** 10 değerlendirmeden önce ortalama gelmez, sunucu boş verir */
+export function Points({ s, big }: { s?: { score: number | null; votes: number | null }; big?: boolean }) {
+  if (!s?.score) return <Txt kind="soft">{t.fewVotes}</Txt>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: big ? 8 : 4 }}>
+      <Star size={big ? 30 : 17} />
+      <Txt kind="strong" style={big && { fontSize: 32, lineHeight: 40 }}>{Number(s.score).toLocaleString(t.locale, { minimumFractionDigits: 1 })}</Txt>
+      <Txt kind="soft">({s.votes})</Txt>
+    </View>
   );
 }
 
@@ -212,8 +233,8 @@ export function Sheet({ open, onClose, title, children, tall }: { open: boolean;
 }
 
 /** Telefonda menü altta, tablette (geniş ekranda) solda durur. */
-export function Screen({ title, sub, children, back, right, head, footer, bar, max = 640 }: {
-  title: string; sub?: string; children: ReactNode; back?: boolean; right?: ReactNode; head?: ReactNode;
+export function Screen({ title, sub, children, back, right, head, top, onTitle, footer, bar, max = 640 }: {
+  title: string; sub?: string; children: ReactNode; back?: boolean; right?: ReactNode; head?: ReactNode; top?: ReactNode; onTitle?: () => void;
   footer?: ReactNode; bar?: ReactNode; max?: number;
 }) {
   const C = useC();
@@ -226,12 +247,16 @@ export function Screen({ title, sub, children, back, right, head, footer, bar, m
       <View style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, width, { paddingTop: insets.top + (wide ? 28 : 18) }]}>
           {back && <View style={{ alignSelf: 'flex-start' }}><Round icon="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
+          {top}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 }}>
             {head}
-            <View style={{ flex: 1 }}>
-              <Txt kind="h1" accessibilityRole="header">{title}</Txt>
+            <Pressable disabled={!onTitle} onPress={onTitle} accessibilityRole={onTitle ? 'button' : undefined} accessibilityLabel={onTitle ? t.pickDate : undefined} style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Txt kind="h1" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Txt>
+                {onTitle && <Icon name="down" />}
+              </View>
               {sub && <Txt kind="soft">{sub}</Txt>}
-            </View>
+            </Pressable>
             {right}
           </View>
           {children}

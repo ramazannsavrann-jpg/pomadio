@@ -15,3 +15,5 @@ export const timeIn = (iso: string, timeZone: string) =>
 
 export const quarterHours = Array.from({ length: 96 }, (_, i) =>
   `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
+/** Cmt, Pzt gibi kısa gün adı */
+export const dayShort = (day: string) => new Intl.DateTimeFormat(t.locale, { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${day}T12:00:00Z`));

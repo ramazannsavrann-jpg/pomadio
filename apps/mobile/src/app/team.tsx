@@ -7,19 +7,7 @@ import { useShop } from '../lib/session';
 import { run, supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
 import type { Score, Staff } from '../lib/types';
-import { Btn, Card, ErrorBox, Field, Round, Row, Screen, Sheet, Star, Tin, Txt, useAction } from '../lib/ui';
-
-/** 10 değerlendirmeden önce ortalama gelmez, sunucu boş verir */
-export function Points({ s, big }: { s?: Score; big?: boolean }) {
-  if (!s?.score) return <Txt kind="soft">{t.fewVotes}</Txt>;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: big ? 8 : 4 }}>
-      <Star size={big ? 30 : 17} />
-      <Txt kind="strong" style={big && { fontSize: 32, lineHeight: 40 }}>{Number(s.score).toLocaleString(t.locale, { minimumFractionDigits: 1 })}</Txt>
-      <Txt kind="soft">({s.votes})</Txt>
-    </View>
-  );
-}
+import { Btn, Card, ErrorBox, Field, Points, Round, Row, Screen, Sheet, Tin, Txt, useAction } from '../lib/ui';
 
 export default function Team() {
   const shop = useShop();

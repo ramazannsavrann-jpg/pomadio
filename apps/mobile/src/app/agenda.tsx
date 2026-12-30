@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Bar } from '../lib/bar';
+import { Calendar } from '../lib/calendar';
 import { useLoad } from '../lib/data';
 import { addDays, dayLabel, timeIn, todayIn } from '../lib/day';
 import { useSession, useShop } from '../lib/session';
@@ -22,6 +23,7 @@ export default function Agenda() {
   const [day, setDay] = useState(today);
   const [only, setOnly] = useState<string | null>(null);
   const [open, setOpen] = useState<AgendaItem | null>(null);
+  const [picking, setPicking] = useState(false);
   const [sure, setSure] = useState(false);
   const { busy, error, act } = useAction();
   const { data, error: loadError, reload } = useLoad(async () => {
@@ -77,6 +79,7 @@ export default function Agenda() {
   return (
     <Screen title={day === today ? t.today : dayLabel(day).replace(/ \S+$/, '')} sub={day === today ? dayLabel(day) : dayLabel(day).split(' ').at(-1)}
       max={columns ? 1200 : 640} bar={<Bar at="agenda" />}
+      onTitle={() => setPicking(true)}
       right={<View style={{ flexDirection: 'row', gap: 8 }}>
         <Round icon="back" label={t.prevDay} onPress={() => setDay(addDays(day, -1))} />
         <Round icon="next" label={t.nextDay} onPress={() => setDay(addDays(day, 1))} />
@@ -126,6 +129,7 @@ export default function Agenda() {
         </ScrollView>
       ) : <View style={{ gap: 9 }}>{list(chosen ?? (staff.length === 1 ? staff[0].id : null))}</View>)}
 
+      <Calendar open={picking} onClose={() => setPicking(false)} value={day} onChange={setDay} />
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.customer_name ?? ''}>
         {open && <>
           <Txt>{open.starts} - {open.ends}, {what(open)}, {open.staff_name}</Txt>

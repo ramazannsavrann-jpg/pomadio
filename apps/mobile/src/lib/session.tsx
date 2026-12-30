@@ -4,7 +4,7 @@ import { run, supabase } from './supabase';
 import type { Shop } from './types';
 
 type Value = {
-  ready: boolean; session: Session | null; shop: Shop | null; isOwner: boolean;
+  ready: boolean; loading: boolean; session: Session | null; shop: Shop | null; isOwner: boolean;
   failed: boolean; reload: () => Promise<void>;
 };
 const Ctx = createContext<Value>(null!);
@@ -16,6 +16,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [shop, setShop] = useState<Shop | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false); // ilk açılıştan sonra ekranlar sökülmez, yarım kalan seçim korunur
   const user = session?.user.id;
 
   useEffect(() => {
@@ -38,12 +39,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session === undefined) return;
     setShop(undefined);
-    reload();
+    reload().finally(() => setReady(true));
   }, [session === undefined, reload]);
 
   return (
     <Ctx.Provider value={{
-      ready: session !== undefined && shop !== undefined, session: session ?? null, shop: shop ?? null,
+      ready, loading: session === undefined || (shop === undefined && !failed), session: session ?? null, shop: shop ?? null,
       isOwner: !!shop && shop.owner_id === user, failed, reload,
     }}>{children}</Ctx.Provider>
   );

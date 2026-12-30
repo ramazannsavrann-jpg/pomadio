@@ -4,8 +4,24 @@ export const tr = {
   appName: 'Pomadio',
   welcome: 'Randevunu bekleme, seç.',
   iAmCustomer: 'Müşteriyim',
-  iAmShop: 'Kuaförüm',
-  customerSoon: 'Müşteri tarafı hazırlanıyor.',
+  iAmShop: 'Dükkan sahibiyim ya da çalışanım',
+  findTitle: 'Kuaförünü bul, bir daha arama', place: 'Şehir ve ilçe', whichCity: 'Hangi şehirde?', placeSearch: 'Şehir ya da ilçe yaz',
+  wholeOf: (x: string) => `Bütün ${x}`, yourShopName: 'Kuaförünün adı', showMine: 'Kuaförümü göster', showAll: 'Kuaförleri göster',
+  noShopFound: 'Bu adla kuaför bulunamadı.', otherShops: 'Kuaför ara', otherShop: 'Başka kuaför', shopNameSearch: 'Kuaför adı',
+  noShopHere: 'Burada bu hizmeti veren kuaför henüz yok. Başka ilçe ya da şehir seçebilirsin.', people: (n: number) => n === 1 ? 'tek kişi' : `${n} kişi`,
+  fresh: 'Yeni', lookOther: 'Başka güne bak', tomorrow: 'Yarın', yourShop: 'Senin kuaförün', makeMine: 'Kuaförüm olsun', myVisits: 'Randevularım', noVisits: 'Henüz randevun yok.',
+  shopAway: 'Bu kuaför şu an randevu almıyor', shopAwaySub: 'Başka bir kuaför seçebilirsin.', anyone: 'Fark etmez', directions: 'Yol tarifi', callShop: 'Telefonla ara',
+  request: 'Randevu iste', afterApprove: 'Kuaför onaylayınca kesinleşir.', noSlotDay: 'Bu gün boş saat kalmadı. Başka gün seçebilirsin.',
+  waitingApproval: 'Onay bekleniyor', yourVisit: 'Randevun', answerBy: (x: string) => `En geç ${x} saatinde yanıt gelir. Gelmezse istek düşer, başka saat seçebilirsin.`,
+  withWho: 'Kiminle', length: 'Süre', payAtShop: 'Dükkanda ödenecek', cancelUntil: (x: string) => `O gün ${x} saatine kadar iptal edebilirsin.`,
+  cancelMine: 'Randevun iptal olur. Emin misin?', takeBack: 'İsteği geri çek', bookAgain: 'Yeniden randevu al', giveStars: 'Puan ver',
+  howWasIt: 'Nasıl geçti?', skip: 'Geç', rateStaff: 'İşinden memnun kaldın mı?', rateShop: 'Dükkandan memnun kaldın mı?', sendStars: 'Puanı gönder', secretStars: 'Kimin kaç verdiği görünmez.',
+  visitState: {
+    pending: () => 'Onay bekleniyor', approved: (x: string) => `${x} onayladı`, rejected: () => 'Kuaför bu saati veremedi',
+    expired: () => 'Yanıt gelmedi, istek düştü', cancelled: () => 'Randevu iptal edildi', done: () => 'Randevun tamamlandı', no_show: () => 'Gelmedin olarak işaretlendi',
+  } as Record<string, (shop: string) => string>,
+  visitShort: { pending: 'onay bekliyor', approved: 'onaylandı', rejected: 'olmadı', expired: 'yanıt gelmedi', cancelled: 'iptal', done: 'tamamlandı', no_show: 'gelinmedi' } as Record<string, string>,
+  addressTitle: 'Adres ve telefon', addressSub: 'Yol tarifi ve arama düğmesi bununla çalışır.', address: 'Adres', phone: 'Telefon', price: 'Fiyat', ok: 'Tamam', writePrice: 'Fiyat yaz', priceHint: 'TL olarak yaz, istersen boş bırak',
   login: 'Giriş yap', signup: 'Hesap aç', logout: 'Çıkış yap',
   haveAccount: 'Hesabım var', noAccount: 'Yeni hesap aç',
   email: 'E-posta', password: 'Şifre', passwordHint: 'En az 8 karakter', yourName: 'Adın soyadın',
@@ -41,11 +57,12 @@ export const tr = {
   ownHours: 'Kendi çalışma saati olsun', ownHoursEdit: 'Saatlerini ayarla', working: 'Burada çalışıyor',
   invite: 'Kendi telefonundan girsin', inviteSub: 'Kodu çalışanına gönder. 7 gün geçerlidir, bir kez kullanılır.',
   makeCode: 'Davet kodu oluştur', shareCode: 'Kodu paylaş', linked: 'Kendi hesabı bağlı',
-  inviteText: (shop: string, code: string) => `${shop} seni Pomadio'ya davet etti. Uygulamada "Kuaförüm" seç, davet kodunu yaz: ${code}`,
+  inviteText: (shop: string, code: string) => `${shop} seni Pomadio'ya davet etti. Uygulamada "Dükkan sahibiyim ya da çalışanım" seç, davet kodunu yaz: ${code}`,
   customersTitle: 'Müşteriler', all: 'Hepsi', away: 'Gelmeyenler', dayCount: 'Gün sayısı', less: 'Azalt', more: 'Artır', daysAgo: 'gün', last: (x: string) => `Son: ${x}`, nobodyAway: 'Bu kadar gündür gelmeyen müşteri yok.', noCustomers: 'Henüz müşteri yok. Randevu yazınca burada görünür.',
   settingsTitle: 'Dükkan', services: 'Hizmetlerim ve süreleri', hours: 'Çalışma saatleri',
   hoursOf: (n: string) => `${n} saatleri`, hoursSub: 'Bu saatlerin dışında randevu açılmaz.', closed: 'Kapalı', open: 'Açık', opens: 'Açılış', closes: 'Kapanış', starts: 'Başlangıç', ends: 'Bitiş', until: (a: string, b: string) => `${a} - ${b}`,
   cancelLimit: 'Müşteri en geç ne zaman iptal etsin?', before: (m: number) => m === 0 ? 'Her zaman' : m < 60 ? `${m} dakika önce` : `${m / 60} saat önce`,
+  pickDate: 'Tarih seç', prevMonth: 'Önceki ay', nextMonth: 'Sonraki ay', aheadLimit: 'Müşteri kaç gün sonrasına randevu alsın?', aheadDays: (n: number) => `${n} gün`,
   dayOff: 'Bir gün kapat', pickDay: 'Gün seç', openAgain: 'Yeniden aç',
   lunch: 'Öğle arası', hoursWrong: 'Kapanış saati açılıştan farklı olmalı, mola bitişi başlangıçtan sonra olmalı.',
   autoApprove: 'İstekleri kendiliğinden onayla', staffChoice: 'Müşteri çalışan seçebilsin',
@@ -53,6 +70,9 @@ export const tr = {
   updateReady: 'Yeni sürüm hazır.', updateNow: 'Yenile',
   days: ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'],
   error: {
+    too_many_pending: 'Yanıt bekleyen 2 isteğin var. Önce onlardan birinin sonucunu bekle.', too_late_to_cancel: 'İptal süresi geçti. Kuaförü arayabilirsin.',
+    blocked: 'Bu kuaförden uygulamayla randevu alamıyorsun. Kuaförü arayabilirsin.', name_required: 'Randevu için adını yazmalısın.', shop_closed: 'Bu kuaför şu an randevu almıyor.',
+    already_rated: 'Bu randevuya zaten puan verdin.', cannot_rate: 'Bu randevuya puan verilemiyor.',
     slot_taken: 'Bu saat az önce doldu. Başka saat seç.',
     already_decided: 'Bu istek zaten yanıtlandı.',
     request_expired: 'İsteğin süresi doldu, saat yeniden açıldı.',
@@ -90,3 +110,6 @@ export function errorText(e: unknown) {
   if (/fetch|network/i.test(m)) return t.error.network;
   return t.error[m] ?? t.error.unknown;
 }
+
+/** Fiyat. Yeni ülke açılınca para birimi dükkanın ülkesinden gelecek. */
+export const money = (n: number) => `${Number(n).toLocaleString(t.locale, { maximumFractionDigits: 2 })} TL`;

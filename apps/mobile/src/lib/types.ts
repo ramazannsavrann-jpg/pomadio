@@ -2,8 +2,8 @@ export type Kind = 'men' | 'women' | 'both';
 export type Audience = 'men' | 'women';
 export type Shop = {
   id: string; owner_id: string; name: string; slug: string; kind: Kind; country: string;
-  region: string; district: string; timezone: string; auto_approve: boolean;
-  staff_choice: boolean; active_until: string; inactive_days: number; cancel_minutes: number;
+  region: string; district: string; address: string | null; phone: string | null; timezone: string; auto_approve: boolean;
+  staff_choice: boolean; active_until: string; inactive_days: number; cancel_minutes: number; max_days_ahead: number;
 };
 export type Staff = {
   id: string; name: string; user_id: string | null; active: boolean;
@@ -11,7 +11,7 @@ export type Staff = {
 };
 export type Service = {
   id: string; code: string | null; custom_name: string | null; audience: Audience;
-  minutes: number; active: boolean; sort: number;
+  minutes: number; price: number | null; active: boolean; sort: number;
 };
 export type CatalogItem = { code: string; audience: Audience; minutes: number; common: boolean; sort: number };
 export type AgendaItem = {
@@ -26,4 +26,21 @@ export type Customer = { id: string; name: string; phone: string | null };
 export type Away = {
   customer_id: string; name: string; phone: string | null; days_ago: number;
   service_code: string | null; service_name: string | null;
+};
+export type ShopPage = {
+  id: string; slug: string; name: string; kind: Kind; region: string; district: string; address: string | null; phone: string | null;
+  timezone: string; staff_choice: boolean; max_days_ahead: number; score: number | null; votes: number | null;
+  staff: { id: string; name: string }[];
+  services: { id: string; code: string | null; custom_name: string | null; audience: Audience; minutes: number; price: number | null; staff: string[] }[];
+};
+export type Listed = {
+  id: string; slug: string; name: string; district: string; address: string | null; staff_count: number;
+  score: number | null; votes: number | null; price: number | null; times: string[];
+};
+export type VisitStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'cancelled' | 'done' | 'no_show';
+export type Visit = {
+  id: string; status: VisitStatus; shop_name: string; slug: string; region: string; district: string; address: string | null;
+  phone: string | null; timezone: string; staff_name: string; service_code: string | null; service_name: string | null;
+  price: number | null; local_day: string; starts: string; minutes: number; respond_by: string | null; cancel_by: string;
+  can_cancel: boolean; can_rate: boolean;
 };

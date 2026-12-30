@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCustomer } from '../lib/customer';
 import { supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
 import { Btn, ErrorBox, Field, Screen, Txt, useAction } from '../lib/ui';
@@ -8,6 +9,7 @@ export default function Login() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const me = useCustomer();
   const [sent, setSent] = useState(false);
   const { busy, error, act, setError } = useAction();
   const ok = /\S+@\S+\.\S+/.test(email) && password.length >= 8 && (!isNew || name.trim().length > 1);
@@ -25,6 +27,7 @@ export default function Login() {
     <Screen back title={isNew ? t.signup : t.login}>
       {sent && <Txt kind="strong">{t.checkMail}</Txt>}
       {isNew && <Field label={t.yourName} value={name} onChangeText={setName} autoComplete="name" maxLength={80} />}
+      {isNew && me.mode === 'customer' && <Field label={t.phoneOptional} value={me.phone} onChangeText={(phone) => me.set({ phone })} autoComplete="tel" keyboardType="phone-pad" maxLength={24} />}
       <Field label={t.email} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
       <Field label={t.password} value={password} onChangeText={setPassword} secureTextEntry placeholder={t.passwordHint}
         autoComplete={isNew ? 'new-password' : 'current-password'} />
