@@ -2,7 +2,11 @@ name: test
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md'] # yalnız belge değişince dakika harcanmaz
   pull_request:
+concurrency: # art arda gönderimde eski deneme durur
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
