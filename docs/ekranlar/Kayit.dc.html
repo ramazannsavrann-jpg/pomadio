@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Dükkan kaydı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F4FD8}a:hover{color:#173CA6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF2F7; color: #14213D; font-family: Manrope, sans-serif; font-weight: 500; padding: 32px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 800">Dükkanını kaydet</h1>
+<div style="font-size: 15px; color: #52607A">Müşterilerin seni bu bilgilerle bulur.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ad" style="font-size: 14px; font-weight: 700">Dükkan adı</label>
+<input id="ad" value="Örnek Kuaför" style="height: 52px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8594AD; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 16px Manrope, sans-serif">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ulke" style="font-size: 14px; font-weight: 700">Ülke</label>
+<input id="ulke" value="Türkiye" style="height: 52px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8594AD; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 16px Manrope, sans-serif">
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="il" style="font-size: 14px; font-weight: 700">İl</label>
+<input id="il" value="Antalya" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8594AD; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 16px Manrope, sans-serif">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ilce" style="font-size: 14px; font-weight: 700">İlçe</label>
+<input id="ilce" value="Kumluca" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8594AD; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 16px Manrope, sans-serif">
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 14px; font-weight: 700">Dükkan türü</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button aria-pressed="true" style="height: 52px; padding: 0 4px; border: 0; border-radius: 12px; background: #14213D; color: #FFFFFF; font: 700 15px Manrope, sans-serif">İkisi</button>
+<button style="height: 52px; padding: 0 4px; border: 1px solid #B9C4D6; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 15px Manrope, sans-serif">Kadın kuaförü</button>
+<button style="height: 52px; padding: 0 4px; border: 1px solid #B9C4D6; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 15px Manrope, sans-serif">Erkek kuaförü</button>
+</div>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px">
+<div style="min-height: 52px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #DDE4EE; font-size: 15px"><span>Çalışma saati</span><b>09:00 - 20:00</b></div>
+<div style="min-height: 52px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #DDE4EE; font-size: 15px"><span>Öğle arası</span><b>13:00 - 14:00</b></div>
+<div style="min-height: 52px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #DDE4EE; font-size: 15px"><span>Kapalı gün</span><b>Pazar</b></div>
+<div style="min-height: 52px; display: flex; justify-content: space-between; align-items: center; font-size: 15px"><span>Uygulama dili</span><b>Türkçe</b></div>
+</div>
+<button style="margin-top: auto; height: 56px; border: 0; border-radius: 14px; background: #1F4FD8; color: #FFFFFF; font: 800 17px Manrope, sans-serif">Dükkanımı aç</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

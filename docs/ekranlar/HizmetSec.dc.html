@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Verdiğin hizmetleri seç</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F4FD8}a:hover{color:#173CA6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF2F7; color: #14213D; font-family: Manrope, sans-serif; font-weight: 500; padding: 32px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 800">Hangi işleri yapıyorsun?</h1>
+<div style="font-size: 15px; color: #52607A">Seçmediğin hizmeti müşteri görmez.</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ kinds }}" as="g" hint-placeholder-count="2">
+<sc-if value="{{ g.on }}" hint-placeholder-val="{{ true }}"><button aria-pressed="true" style="height: 50px; border: 0; border-radius: 12px; background: #14213D; color: #FFFFFF; font: 800 15px Manrope, sans-serif">{{ g.label }}</button></sc-if>
+<sc-if value="{{ g.off }}" hint-placeholder-val="{{ false }}"><button onClick="{{ g.pick }}" style="height: 50px; border: 1px solid #B9C4D6; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 15px Manrope, sans-serif">{{ g.label }}</button></sc-if>
+</sc-for>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; background: #FFFFFF; border-radius: 16px; padding: 2px 14px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+<button onClick="{{ r.flip }}" aria-pressed="{{ r.on }}" style="width: 100%; min-height: 50px; padding: 0; border: 0; border-bottom: 1px solid #DDE4EE; background: transparent; color: #14213D; font: 700 15px Manrope, sans-serif; text-align: left; display: flex; align-items: center; gap: 12px">
+<sc-if value="{{ r.on }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><rect width="26" height="26" rx="8" fill="#1F4FD8"></rect><path d="M7 13.5l4 4 8-9" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+<sc-if value="{{ r.off }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="7" fill="#FFFFFF" stroke="#8594AD" stroke-width="2"></rect></svg></sc-if>
+<span style="flex: 1">{{ r.name }}</span><span style="color: #52607A">{{ r.min }} dk</span></button>
+</sc-for>
+</div>
+<button style="height: 48px; border: 1px solid #B9C4D6; border-radius: 14px; background: #FFFFFF; color: #173CA6; font: 700 15px Manrope, sans-serif">Listede olmayanı kendin yaz</button>
+<button style="height: 56px; border: 0; border-radius: 14px; background: #1F4FD8; color: #FFFFFF; font: 800 17px Manrope, sans-serif">{{ count }} hizmetle devam et</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { g: 'k', sel: {} };
+start = { k: ['Kesim', 'Fön', 'Maşa', 'Dip boya', 'Komple boya', 'Röfle', 'Keratin bakımı', 'Topuz', 'Kaş'], e: ['Saç', 'Sakal', 'Saç + sakal', 'Saç boya', 'Cilt bakımı', 'Hepsi'] };
+lists = {
+k: [['Kesim', 45], ['Perçem', 15], ['Fön', 30], ['Kırık fön', 40], ['Maşa', 45], ['Dip boya', 75], ['Komple boya', 120], ['Röfle', 120], ['Ombre ve balyaj', 180], ['Saç açma', 180], ['Perma', 150], ['Keratin bakımı', 120], ['Brezilya fönü', 150], ['Topuz', 60], ['Nişan başı', 90], ['Gelin başı', 150], ['Makyaj', 60], ['Kaş', 15], ['Ağda', 30], ['Manikür', 45], ['Pedikür', 45]],
+e: [['Saç', 40], ['Modelli kesim, fade', 45], ['Sakal', 20], ['Sakal şekillendirme', 25], ['Saç + sakal', 60], ['Çocuk tıraşı', 30], ['Ense tıraşı', 10], ['Yıkama ve fön', 15], ['Yüz ağdası', 15], ['Kaş', 10], ['Maske', 15], ['Cilt bakımı', 30], ['Saç boya', 60], ['Sakal boya', 30], ['Keratin bakımı', 60], ['Kalıcı düzleştirme', 90], ['Perma', 90], ['Hepsi', 90], ['Damat tıraşı', 120]]
+};
+renderVals() {
+const rows = this.lists[this.state.g];
+const isOn = (n) => this.state.sel[this.state.g + n] ?? this.start[this.state.g].includes(n);
+const total = ['k', 'e'].reduce((sum, g) => sum + this.lists[g].filter(([n]) => this.state.sel[g + n] ?? this.start[g].includes(n)).length, 0);
+return {
+count: total,
+kinds: [['k', 'Kadın hizmetleri'], ['e', 'Erkek hizmetleri']].map(([id, label]) => ({ label, on: id === this.state.g, off: id !== this.state.g, pick: () => this.setState({ g: id }) })),
+rows: rows.map(([name, min]) => ({ name, min, on: isOn(name), off: !isOn(name), flip: () => this.setState({ sel: { ...this.state.sel, [this.state.g + name]: !isOn(name) } }) }))
+};
+}
+}
+</script>
+</body>
+</html>

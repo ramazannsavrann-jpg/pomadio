@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kuaför bul</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F4FD8}a:hover{color:#173CA6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF2F7; color: #14213D; font-family: Manrope, sans-serif; font-weight: 500; display: flex; flex-direction: column">
+<div style="background: #14213D; color: #FFFFFF; padding: 36px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800">Pomadio</h1>
+<button aria-label="Dil seç" style="height: 44px; padding: 0 14px; border: 1px solid #5B6A8A; border-radius: 12px; background: transparent; color: #FFFFFF; font: 700 14px Manrope, sans-serif">TR</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button style="height: 52px; padding: 0 14px; border: 0; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 15px Manrope, sans-serif; text-align: left">Antalya</button>
+<button style="height: 52px; padding: 0 14px; border: 0; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 15px Manrope, sans-serif; text-align: left">Kumluca</button>
+</div>
+<input aria-label="Dükkan adı ara" placeholder="Dükkan adı ara" style="height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #5B6A8A; border-radius: 12px; background: #20304F; color: #FFFFFF; font: 500 15px Manrope, sans-serif">
+</div>
+<div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 15px; font-weight: 800">Hangi kuaförü arıyorsun?</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ kinds }}" as="g" hint-placeholder-count="2">
+<sc-if value="{{ g.on }}" hint-placeholder-val="{{ true }}"><button aria-pressed="true" style="height: 56px; border: 0; border-radius: 14px; background: #1F4FD8; color: #FFFFFF; font: 800 16px Manrope, sans-serif">{{ g.label }}</button></sc-if>
+<sc-if value="{{ g.off }}" hint-placeholder-val="{{ false }}"><button onClick="{{ g.pick }}" style="height: 56px; border: 1px solid #B9C4D6; border-radius: 14px; background: #FFFFFF; color: #14213D; font: 700 16px Manrope, sans-serif">{{ g.label }}</button></sc-if>
+</sc-for>
+</div>
+</div>
+<div style="padding: 14px 20px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ shops }}" as="p" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<div>
+<div style="font-size: 17px; font-weight: 800">{{ p.name }}</div>
+<div style="font-size: 14px; color: #52607A">{{ p.kind }}</div>
+<div style="font-size: 14px; font-weight: 700; color: #0B6B4B">{{ p.free }}</div>
+</div>
+<a href="Saat.dc.html" style="height: 48px; padding: 0 16px; border-radius: 12px; background: #1F4FD8; color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none; display: flex; align-items: center; white-space: nowrap">Saat seç</a>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { g: 'e' };
+renderVals() {
+const both = { name: 'Örnek Kuaför', kind: 'Kadın ve erkek kuaförü', free: 'Bugün ilk boş 15:00' };
+const lists = {
+k: [both, { name: 'Örnek Güzellik Salonu', kind: 'Kadın kuaförü', free: 'Bugün ilk boş 18:00' }, { name: 'Örnek Saç Tasarım', kind: 'Kadın kuaförü', free: 'Yarın ilk boş 10:00' }],
+e: [both, { name: 'Örnek Berber', kind: 'Erkek kuaförü', free: 'Yarın ilk boş 09:00' }, { name: 'Örnek Erkek Kuaförü', kind: 'Erkek kuaförü', free: 'Bugün ilk boş 17:20' }]
+};
+return {
+shops: lists[this.state.g],
+kinds: [['k', 'Kadın'], ['e', 'Erkek']].map(([id, label]) => ({ label, on: id === this.state.g, off: id !== this.state.g, pick: () => this.setState({ g: id }) }))
+};
+}
+}
+</script>
+</body>
+</html>

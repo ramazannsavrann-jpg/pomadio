@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Randevum</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F4FD8}a:hover{color:#173CA6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF2F7; color: #14213D; font-family: Manrope, sans-serif; font-weight: 500; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px">
+<a href="Main.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 700; text-decoration: none">Ana sayfa</a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 800">Randevun onaylandı</h1>
+<div style="background: #14213D; color: #FFFFFF; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 15px; color: #C5D0E4">30 Aralık Çarşamba</div>
+<div style="font-size: 64px; line-height: 1.1; font-weight: 800">16:20</div>
+<div style="font-size: 18px; font-weight: 700">Örnek Kuaför</div>
+<div style="font-size: 15px; color: #C5D0E4">Elif ile saç, 40 dk</div>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 16px; font-weight: 800">Ne zaman hatırlatalım?</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ opts }}" as="o" hint-placeholder-count="2">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ true }}"><button aria-pressed="true" style="height: 52px; border: 0; border-radius: 12px; background: #1F4FD8; color: #FFFFFF; font: 800 15px Manrope, sans-serif">{{ o.label }}</button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ false }}"><button onClick="{{ o.pick }}" style="height: 52px; border: 1px solid #B9C4D6; border-radius: 12px; background: #FFFFFF; color: #14213D; font: 700 15px Manrope, sans-serif">{{ o.label }}</button></sc-if>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; color: #52607A">Telefonuna gelecek bildirim</div>
+<div style="background: #FFFFFF; border: 1px solid #B9C4D6; border-radius: 16px; padding: 14px 16px">
+<div style="font-size: 15px; font-weight: 800">Randevuna {{ left }} kaldı</div>
+<div style="font-size: 15px">Örnek Kuaför, saat 16:20</div>
+</div>
+</div>
+<div style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button style="height: 52px; border: 1px solid #B9C4D6; border-radius: 14px; background: #FFFFFF; color: #14213D; font: 700 15px Manrope, sans-serif">Saati değiştir</button>
+<button style="height: 52px; border: 1px solid #B9C4D6; border-radius: 14px; background: #FFFFFF; color: #A3281F; font: 700 15px Manrope, sans-serif">İptal et</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { k: '1 saat' };
+renderVals() {
+return {
+left: this.state.k,
+opts: ['30 dk', '1 saat'].map((k) => ({ label: k + ' önce', on: k === this.state.k, off: k !== this.state.k, pick: () => this.setState({ k }) }))
+};
+}
+}
+</script>
+</body>
+</html>
