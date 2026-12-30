@@ -26,7 +26,7 @@ export default function NewShop() {
       p_timezone: 'Europe/Istanbul', p_staff_name: staff,
     }));
     await reload();
-    router.replace('/services?first=1');
+    router.replace('/setup');
   });
 
   return (

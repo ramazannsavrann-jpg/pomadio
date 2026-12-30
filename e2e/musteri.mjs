@@ -39,6 +39,7 @@ await ok(o.auth.signUp({ email: `isik${stamp}@ornek.test`, password: 'deneme-sif
 const shop = await ok(o.rpc('create_shop', { p_name: name, p_kind: 'men', p_country: 'TR', p_region: 'Antalya', p_district: 'Kumluca', p_timezone: 'Europe/Istanbul', p_staff_name: 'Mehmet' }));
 await ok(o.from('staff').insert({ shop_id: shop.id, name: 'Kemal' }).select('id'));
 await ok(o.from('shops').update({ address: 'Merkez Mah. 12', phone: '0500 000 00 00' }).eq('id', shop.id).select('id'));
+for (const n of [1, 2, 3, 4, 5]) await ok(o.rpc('complete_setup_step', { p_shop: shop.id, p_step: n }));
 await ok(o.from('services').update({ price: 350 }).eq('shop_id', shop.id).eq('code', 'm_cut').select('id'));
 const sunday = new Date(Date.now() + 86400e3).toLocaleDateString('en', { timeZone: 'Europe/Istanbul', weekday: 'short' }) === 'Sun';
 const day = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'long' }).format(new Date(Date.now() + 86400e3 * (sunday ? 2 : 1)));

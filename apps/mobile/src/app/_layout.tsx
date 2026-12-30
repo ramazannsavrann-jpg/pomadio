@@ -60,6 +60,8 @@ function Routes() {
         <Stack.Screen name="settings" options={{ animation: 'none' }} />
       </Stack.Protected>
       <Stack.Protected guard={isOwner}>
+        <Stack.Screen name="setup" options={{ animation: 'none' }} />
+        <Stack.Screen name="share" />
         <Stack.Screen name="customers" options={{ animation: 'none' }} />
         <Stack.Screen name="team" options={{ animation: 'none' }} />
         <Stack.Screen name="services" />

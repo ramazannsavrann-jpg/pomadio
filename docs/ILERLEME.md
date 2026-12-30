@@ -32,11 +32,19 @@
 - Takvimden tarih seçme (`lib/calendar.tsx`): müşteri 60 gün ileriye, dükkan sahibi 7 ile 180 gün arasında ayarlar.
 - Dükkan ayarlarına adres, telefon eklendi.
 - 1 Ocak 2027'ye kadar gönderimler `[skip ci]` ile yapılır, testler yerelde çalışır (GitHub dakikası doldu). 1 Ocak'ta bir kez CI çalıştır.
-- Bekleyen onay: 5 adımlı ilk kurulum ve "ilk 4 adım bitmeden müşteriye görünmesin" kuralı.
-- Eksik: bildirim ve hatırlatma, karekod, konum kaydetme, hesap silme (mağaza şartı), 6 dil, abonelik, uygulama simgesi.
+- Eksik: bildirim ve hatırlatma, hesap silme (mağaza şartı), 6 dil, abonelik, uygulama simgesi.
 
 ## 30.12.2026, akşam
 
 - Randevu alma ekranı sadeleşti: 390x844'te kaydırmadan 12 saat görünüyor (önce 3).
 - Fiyatlar bütün ekranlardan kaldırıldı (`lib/texts.ts` içinde `showPrices`).
 - Depo herkese açık. Anahtar, şifre ve kişisel bilgi yazma.
+
+## 30.12.2026, ilk kurulum
+
+- 5 adımlı kurulum yazıldı (`app/setup.tsx`, `lib/setup.ts`). Hizmet, saat, çalışan ve adres ekranları hem kurulumda hem ayarlarda aynı dosyadır.
+- Karekod, WhatsApp'ta paylaşma ve yazdırma: `app/share.tsx`, ayarlarda "Karekodum".
+- Yeni paketler: expo-location, expo-print, qrcode-generator.
+- Yerelde karekodlu deneme için derlerken `EXPO_PUBLIC_LINK_BASE=http://127.0.0.1:54340` verilir.
+- Denenmedi: gerçek telefonda konum izni ve yazdırma ekranı.
+- Karekodun çalışması için site adresi ve sunucu gerekiyor.

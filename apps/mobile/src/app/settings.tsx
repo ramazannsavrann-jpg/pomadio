@@ -33,6 +33,7 @@ export default function Settings() {
           <Go title={t.services} to="/services" />
           <Go title={t.hours} to="/hours" />
           <Go title={t.addressTitle} to="/address" />
+          <Go title={t.myQr} to="/share" />
         </View>
         <Card style={{ paddingVertical: 10, gap: 0 }}>
           <Toggle title={t.staffChoice} on={shop.staff_choice} onChange={(staff_choice) => set({ staff_choice })} />

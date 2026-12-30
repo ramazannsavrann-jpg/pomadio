@@ -52,6 +52,8 @@ const newUser = async (name) =>
   (await one(`insert into auth.users (raw_user_meta_data) values (jsonb_build_object('full_name', $1::text)) returning id`, [name])).id;
 
 const TZ = 'Europe/Istanbul';
+/** Kurulumu bitmiş, müşteriye açık dükkan. Kurulumun kendisi ayrı testte denenir. */
+const open = (id) => pool.query('update shops set setup_step = 5, published = true where id = $1 or owner_id = $1', [id]);
 let owner, shop, elif, ayse, mehmet, cut, color, monday;
 
 const hhmm = (d, tz = TZ) =>
@@ -69,6 +71,7 @@ beforeEach(async () => {
   owner = await newUser('Elif Sahip');
   const s = (await as(owner, `select * from create_shop('Örnek Kuaför', 'both', 'tr', 'Antalya', 'Kumluca', $1, 'Elif')`, [TZ]))[0];
   shop = s.id;
+  await open(shop);
   elif = (await one('select id from staff where shop_id = $1', [shop])).id;
   const add = async (n) => (await as(owner, 'insert into staff (shop_id, name) values ($1, $2) returning id', [shop, n]))[0].id;
   ayse = await add('Ayşe');
@@ -310,6 +313,7 @@ test('uzun süredir gelmeyenler', async () => {
 test('arama kadın ve erkek ayrımına uyar, kapalı dükkanı göstermez', async () => {
   const o2 = await newUser('B');
   await as(o2, `select create_shop('Işık Berber', 'men', 'TR', 'Antalya', 'Kumluca', $1, 'B')`, [TZ]);
+  await open(o2);
   const find = async (aud, q = null) => (await as(null, `select name from search_shops($1, 'TR', 'Antalya', 'Kumluca', $2)`, [aud, q])).map((r) => r.name);
   assert.deepEqual(await find('men'), ['Işık Berber', 'Örnek Kuaför']);
   assert.deepEqual(await find('women'), ['Örnek Kuaför']);
@@ -325,6 +329,7 @@ test('bir dükkan başka dükkanın verisini göremez ve değiştiremez', async 
   await request(m, await at(monday, '09:00'), elif);
   const o2 = await newUser('Rakip');
   await as(o2, `select create_shop('Rakip', 'men', 'TR', 'Antalya', 'Kumluca', $1, 'R')`, [TZ]);
+  await open(o2);
   for (const t of ['staff', 'services', 'work_hours', 'breaks', 'customers', 'appointments'])
     assert.equal((await as(o2, `select 1 from ${t} where shop_id = $1`, [shop])).length, 0, t);
   assert.equal((await as(o2, `update services set minutes = 5 where id = $1 returning id`, [cut])).length, 0);
@@ -465,6 +470,7 @@ test('kuaför listesi: fiyat, ilk üç boş saat, ilçe, hizmet ve ada göre', a
   // bugün boş saati olmayan dükkan da görünür ama en altta
   const o2 = await newUser('Kapalı');
   await as(o2, `select create_shop('Aaa Berber', 'men', 'TR', 'Antalya', 'Kumluca', $1, 'K')`, [TZ]);
+  await open(o2);
   await as(o2, `delete from work_hours`);
   assert.deepEqual((await list('men')).map((x) => [x.name, x.times.length]), [['Örnek Kuaför', 3], ['Aaa Berber', 0]]);
   await pool.query('update shops set published = false where id = $1', [shop]);
@@ -491,4 +497,49 @@ test('müşteri yalnız kendi randevularını görür; iptal ve puan hakkı doğ
   assert.deepEqual([(await mine(m))[0].status, (await mine(m))[0].can_rate], ['done', true]);
   await as(m, 'select rate_appointment($1, 5, 5)', [a.id]);
   assert.equal((await mine(m))[0].can_rate, false);
+});
+
+test('ilk kurulum: 4 adım bitmeden dükkan görünmez, adım atlanamaz', async () => {
+  const o2 = await newUser('Yeni Usta'), other = await newUser('Yabancı');
+  const s = (await as(o2, `select * from create_shop('Yeni Berber', 'men', 'TR', 'Antalya', 'Kumluca', $1, 'Usta')`, [TZ]))[0];
+  assert.deepEqual([s.setup_step, s.published], [0, false]);
+  const step = (n, u = o2) => as(u, 'select complete_setup_step($1, $2) as n', [s.id, n]).then((r) => r[0].n);
+  const seen = async () => (await as(null, `select shop_page($1) as p`, [s.slug]))[0].p !== null;
+  const listed = async () => (await as(null, `select name from browse_shops('men', 'TR', 'Antalya', null, 'm_cut', $1, 'Yeni Berber')`, [monday])).length
+    + (await as(null, `select name from search_shops('men', 'TR', 'Antalya', null, 'Yeni Berber')`)).length;
+
+  await assert.rejects(as(o2, 'update shops set published = true where id = $1', [s.id]), (e) => e.constraint === 'shops_ready');
+  await denied(as(o2, 'update shops set setup_step = 5 where id = $1', [s.id]));
+  await fails(step(1, other), 'not_allowed');
+  await denied(as(null, 'select complete_setup_step($1, 1)', [s.id]));
+  await fails(step(2), 'setup_incomplete');
+  await fails(step(4), 'setup_incomplete');
+  assert.deepEqual([await step(1), await step(2), await step(3)], [1, 2, 3]);
+  assert.equal(await step(1), 3, 'geri dönüp kaydetmek ilerlemeyi silmez');
+  await fails(step(4), 'setup_incomplete');
+  await as(o2, `update shops set address = ' ', phone = '0500' where id = $1`, [s.id]);
+  await fails(step(4), 'setup_incomplete');
+  assert.deepEqual([await seen(), await listed()], [false, 0]);
+
+  await as(o2, `update shops set address = 'Merkez Mah. 12' where id = $1`, [s.id]);
+  await as(o2, 'update services set active = false where shop_id = $1', [s.id]);
+  await fails(step(4), 'setup_incomplete');
+  await as(o2, 'update services set active = true where shop_id = $1', [s.id]);
+  assert.equal(await step(4), 4);
+  assert.deepEqual([await seen(), await listed()], [true, 2]);
+  assert.equal(await step(5), 5);
+  await as(o2, 'update shops set published = false where id = $1', [s.id]);
+  await step(4);
+  assert.equal(await seen(), false, 'sahibinin kapattığı dükkan kendiliğinden açılmaz');
+});
+
+test('dükkan konumu yol tarifine gider, yarım konum yazılamaz', async () => {
+  await assert.rejects(as(owner, 'update shops set lat = 36.37 where id = $1', [shop]), (e) => e.constraint === 'shops_location');
+  await as(owner, 'update shops set lat = 36.37, lng = 30.29 where id = $1', [shop]);
+  const { slug } = await one('select slug from shops where id = $1', [shop]);
+  const page = (await as(null, 'select shop_page($1) as p', [slug]))[0].p;
+  const m = await newUser('Deniz');
+  await request(m, await at(monday, '09:00'), elif);
+  const [v] = await as(m, 'select lat, lng from my_appointments()');
+  assert.deepEqual([page.lat, page.lng, v.lat, v.lng], [36.37, 30.29, 36.37, 30.29]);
 });

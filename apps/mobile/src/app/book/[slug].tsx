@@ -116,7 +116,7 @@ export default function Book() {
             <Txt numberOfLines={1}>{shop.address}</Txt>
             <Txt kind="soft" style={{ fontSize: 15, lineHeight: 20 }}>{shop.district}, {shop.region}</Txt>
           </View>
-          <Btn small tone="plain" title={t.directions} style={{ minHeight: 48 }} onPress={() => Linking.openURL(directionsUrl({ shop_name: shop.name, address: shop.address, district: shop.district, region: shop.region }))} />
+          <Btn small tone="plain" title={t.directions} style={{ minHeight: 48 }} onPress={() => Linking.openURL(directionsUrl({ shop_name: shop.name, address: shop.address, district: shop.district, region: shop.region, lat: shop.lat, lng: shop.lng }))} />
         </> : <Txt kind="soft" style={{ flex: 1 }}>{shop.district}, {shop.region}</Txt>}
         {shop.phone && <Round icon="phone" size={48} label={t.callShop} onPress={() => Linking.openURL(`tel:${shop.phone}`)} />}
       </View>

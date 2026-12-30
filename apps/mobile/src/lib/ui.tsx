@@ -233,8 +233,19 @@ export function Sheet({ open, onClose, title, children, tall }: { open: boolean;
 }
 
 /** Telefonda menü altta, tablette (geniş ekranda) solda durur. */
-export function Screen({ title, sub, children, back, right, head, top, onTitle, footer, bar, max = 640 }: {
-  title: string; sub?: string; children: ReactNode; back?: boolean; right?: ReactNode; head?: ReactNode; top?: ReactNode; onTitle?: () => void;
+/** İlk kurulumda kaçıncı adımda olunduğu */
+export const STEPS = 5;
+function StepBar({ step }: { step: number }) {
+  const C = useC();
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={t.stepOf(step, STEPS)} style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
+      {Array.from({ length: STEPS }, (_, i) => <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < step ? C.act : C.soft }} />)}
+    </View>
+  );
+}
+
+export function Screen({ title, sub, children, back, step, right, head, top, onTitle, footer, bar, max = 640 }: {
+  title: string; sub?: string; children: ReactNode; back?: boolean; step?: number; right?: ReactNode; head?: ReactNode; top?: ReactNode; onTitle?: () => void;
   footer?: ReactNode; bar?: ReactNode; max?: number;
 }) {
   const C = useC();
@@ -246,7 +257,7 @@ export function Screen({ title, sub, children, back, right, head, top, onTitle, 
       {wide && bar}
       <View style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, width, { paddingTop: insets.top + (wide ? 28 : 18) }]}>
-          {back && <View style={{ alignSelf: 'flex-start' }}><Round icon="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
+          {(back || step) && <View style={step ? { flexDirection: 'row', alignItems: 'center', gap: 18 } : { alignSelf: 'flex-start' }}><Round icon="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />{step && <StepBar step={step} />}</View>}
           {top}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 }}>
             {head}

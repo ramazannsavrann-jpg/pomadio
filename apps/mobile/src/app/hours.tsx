@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useLoad } from '../lib/data';
 import { addDays, dayLabel, quarterHours, todayIn } from '../lib/day';
 import { useSession, useShop } from '../lib/session';
+import { useSetup } from '../lib/setup';
 import { run, supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
 import { Btn, ErrorBox, Loading, Row, Screen, Select, Sheet, Toggle, Txt, useAction } from '../lib/ui';
@@ -16,6 +17,7 @@ const limits = [0, 30, 60, 120, 180, 360, 720, 1440];
 export default function Hours() {
   const shop = useShop();
   const { reload: reloadShop } = useSession();
+  const { step, next } = useSetup(2);
   const { staff, name } = useLocalSearchParams<{ staff?: string; name?: string }>();
   const [edit, setEdit] = useState<number | null>(null); // 7: öğle arası
   const [wrong, setWrong] = useState(false);
@@ -44,7 +46,7 @@ export default function Hours() {
       .filter((r) => r.day >= today).sort((a, b) => a.day.localeCompare(b.day));
   }, [shop.id, staff]);
 
-  const title = name ? t.hoursOf(name) : t.hours;
+  const title = step ? t.setupHours : name ? t.hoursOf(name) : t.hours;
   if (!form) return loadError ? <Screen back title={title}><ErrorBox text={loadError} onRetry={reload} /></Screen> : <Loading />;
   const row = edit === null ? null : edit === 7 ? form.lunch : form.days[edit];
   const set = (p: Partial<Day>) => setData(edit === 7 ? { ...form, lunch: { ...form.lunch, ...p } }
@@ -61,7 +63,7 @@ export default function Hours() {
         p_hours: form.days.flatMap((d, i) => (d.on ? [{ weekday: i + 1, opens: d.opens, closes: d.closes }] : [])),
         p_breaks: form.lunch.on ? [{ starts: form.lunch.opens, ends: form.lunch.closes }] : [],
       }));
-      router.back();
+      if (step) await next(); else router.back();
     });
   };
   const nextDays = Array.from({ length: 90 }, (_, i) => addDays(today, i)).filter((d) => !off?.some((o) => o.day === d));
@@ -73,8 +75,8 @@ export default function Hours() {
   });
 
   return (
-    <Screen back title={title} sub={t.hoursSub}
-      footer={<><ErrorBox text={wrong ? t.hoursWrong : error} /><Btn title={t.save} busy={busy} onPress={save} /></>}>
+    <Screen back step={step} title={title} sub={step ? t.setupHoursSub : t.hoursSub}
+      footer={<><ErrorBox text={wrong ? t.hoursWrong : error} /><Btn title={step ? t.next : t.save} busy={busy} disabled={!!step && !form.days.some((d) => d.on)} onPress={save} /></>}>
       <View>
         {[...form.days, form.lunch].map((d, i) => {
           const label = i === 7 ? t.lunch : t.days[i];
@@ -85,18 +87,18 @@ export default function Hours() {
             </Row>);
         })}
       </View>
-      {!staff && <Select label={t.cancelLimit} value={t.before(shop.cancel_minutes)} options={limits.map(t.before)}
+      {!staff && !step && <Select label={t.cancelLimit} value={t.before(shop.cancel_minutes)} options={limits.map(t.before)}
         onChange={(v) => act(async () => {
           await run(supabase.from('shops').update({ cancel_minutes: limits.find((m) => t.before(m) === v) }).eq('id', shop.id).select('id'));
           await reloadShop();
         })} />}
-      {!staff && <Select label={t.aheadLimit} value={t.aheadDays(shop.max_days_ahead)} options={[7, 14, 30, 60, 90, 180].map(t.aheadDays)}
+      {!staff && !step && <Select label={t.aheadLimit} value={t.aheadDays(shop.max_days_ahead)} options={[7, 14, 30, 60, 90, 180].map(t.aheadDays)}
         onChange={(v) => act(async () => {
           await run(supabase.from('shops').update({ max_days_ahead: parseInt(v, 10) }).eq('id', shop.id).select('id'));
           await reloadShop();
         })} />}
-      <Select label={t.dayOff} value={null} placeholder={t.pickDay} options={nextDays.map(dayLabel)} onChange={closeDay} />
-      {off?.map((o) => (
+      {!step && <Select label={t.dayOff} value={null} placeholder={t.pickDay} options={nextDays.map(dayLabel)} onChange={closeDay} />}
+      {!step && off?.map((o) => (
         <Row key={o.id} last>
           <Txt style={{ flex: 1 }}>{dayLabel(o.day)}, {t.closed.toLocaleLowerCase(t.locale)}</Txt>
           <Btn small tone="plain" title={t.openAgain} onPress={() => act(async () => { await run(supabase.from('time_off').delete().eq('id', o.id).select('id')); await reloadOff(); })} />

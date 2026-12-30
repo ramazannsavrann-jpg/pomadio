@@ -1,8 +1,9 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLoad } from '../lib/data';
 import { useShop } from '../lib/session';
+import { useSetup } from '../lib/setup';
 import { run, supabase } from '../lib/supabase';
 import { money, serviceName, showPrices, t } from '../lib/texts';
 import type { Audience, CatalogItem, Service } from '../lib/types';
@@ -13,7 +14,7 @@ const lengths = Array.from({ length: 48 }, (_, i) => `${(i + 1) * 5} ${t.min}`);
 
 export default function Services() {
   const shop = useShop();
-  const first = useLocalSearchParams<{ first?: string }>().first === '1';
+  const { step, next } = useSetup(1);
   const [tab, setTab] = useState<Audience>(shop.kind === 'women' ? 'women' : 'men');
   const [adding, setAdding] = useState(false);
   const [custom, setCustom] = useState('');
@@ -50,7 +51,7 @@ export default function Services() {
         shop_id: shop.id, code: r.code, custom_name: r.custom_name, audience: r.audience, minutes: r.minutes, price: r.price, sort: r.sort,
       }))).select('id'));
     }
-    if (first) router.replace('/agenda'); else router.back();
+    if (step) await next(); else router.back();
   });
   const addOwn = () => {
     setData([...rows, { key: `yeni-${rows.length}`, code: null, custom_name: custom.trim(), audience: tab, minutes: 30, price: null, on: true, sort: 1000 + rows.length, changed: true }]);
@@ -59,8 +60,8 @@ export default function Services() {
   const list = rows.filter((r) => r.audience === tab);
 
   return (
-    <Screen back={!first} title={t.servicesTitle} sub={t.servicesSub}
-      footer={<><ErrorBox text={error} /><Btn title={`${t.save} (${t.selected(count)})`} busy={busy} disabled={!count} onPress={save} /></>}>
+    <Screen back step={step} title={t.servicesTitle} sub={step ? t.setupServices : t.servicesSub}
+      footer={<><ErrorBox text={error} /><Btn title={step ? t.next : `${t.save} (${t.selected(count)})`} detail={step ? t.services_n(count) : undefined} busy={busy} disabled={!count} onPress={save} /></>}>
       {shop.kind === 'both' && (
         <Segment value={tab} onChange={setTab} options={[['women', t.womenServices], ['men', t.menServices]]} />)}
       <View>

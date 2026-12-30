@@ -55,10 +55,10 @@ export function PlacePick({ region, district, onChange }: { region: string | nul
   );
 }
 
-type Spot = { shop_name: string; address: string | null; district: string; region: string };
-/** Telefonun harita uygulamasını yol tarifiyle açar */
+type Spot = { shop_name: string; address: string | null; district: string; region: string; lat?: number | null; lng?: number | null };
+/** Telefonun harita uygulamasını yol tarifiyle açar; dükkan konumunu kaydettiyse tam kapıya */
 export function directionsUrl(s: Spot) {
-  const to = encodeURIComponent([s.address, s.district, s.region].filter(Boolean).join(', '));
+  const to = s.lat != null && s.lng != null ? `${s.lat},${s.lng}` : encodeURIComponent([s.address, s.district, s.region].filter(Boolean).join(', '));
   return Platform.OS === 'ios' ? `http://maps.apple.com/?daddr=${to}` : `https://www.google.com/maps/dir/?api=1&destination=${to}`;
 }
 export function Address(s: Spot) {

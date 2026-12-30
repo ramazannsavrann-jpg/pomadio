@@ -49,4 +49,7 @@ aynı anda en çok 2 bekleyen istek, Pazartesi-Cumartesi 09:00-20:00, öğle ara
 - Dükkanın kendi müşterisine rakip gösterilmez: açılış kendi kuaförüdür, diğerleri "Başka kuaför" arkasında.
 - Kuaför ekranları onaylandı (30.12.2026): `docs/ekranlar/onayli-kuafor-*.png`. Müşteri ekranları: `onayli-musteri-*.png`.
 - Tablet: iPad ve Android tablet aynı kuraldan geçer, genişlik 768 ve üstündeyse menü solda, gün çalışan sütunlarıyla görünür. Yatay ve dik çalışır.
-- İlk kurulum yönlendirmesi istendi: hizmet ve fiyat, saatler, çalışanlar, adres ve telefon, karekod. Örneği onay bekliyor.
+- İlk kurulum 5 adım (onaylandı, 30.12.2026): hizmetler ve süreler, saatler, çalışanlar, adres ve telefon, karekod. Yarıda kalırsa kaldığı yerden sürer.
+- İlk 4 adım bitmeden dükkan müşteriye görünmez. Bunu veritabanı korur (`shops_ready`, `complete_setup_step`), istemciye bırakılmaz.
+- Dükkan konumu isteğe bağlıdır, yalnız düğmeye basınca bir kez alınır; 100 metreden kaba konum kaydedilmez.
+- Karekodun adresi `EXPO_PUBLIC_LINK_BASE` ile gelir. Boşsa karekod gösterilmez: yanlış kod dükkanın duvarında kalır.

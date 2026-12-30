@@ -3,13 +3,13 @@ import { useCustomer } from '../lib/customer';
 import { useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
-import { Btn, ErrorBox, Loading, Screen } from '../lib/ui';
+import { Btn, ErrorBox, Loading, Screen, STEPS } from '../lib/ui';
 
 export default function Home() {
-  const { session, shop, loading, failed, reload } = useSession();
+  const { session, shop, isOwner, loading, failed, reload } = useSession();
   const { ready, mode, slug, set } = useCustomer();
   if (!ready || loading) return <Loading />;
-  if (shop) return <Redirect href="/agenda" />;
+  if (shop) return <Redirect href={isOwner && shop.setup_step < STEPS ? '/setup' : '/agenda'} />;
   if (mode === 'customer') return <Redirect href={slug ? `/book/${slug}` : '/find'} />;
   if (session && mode === 'shop') {
     return (

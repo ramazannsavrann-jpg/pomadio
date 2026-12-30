@@ -32,7 +32,7 @@ const pick = async (p, label, value, short) => {
   if (!short) await p.getByLabel('Ara', { exact: true }).last().fill(value);
   await p.getByRole('button', { name: value, exact: true }).last().click();
 };
-const stamp = Date.now();
+const stamp = Date.now(), name = `Örnek Kuaför ${stamp % 10000}`;
 try {
   const { p, b, shot } = await open();
   await b('Dükkan sahibiyim ya da çalışanım').waitFor();
@@ -44,15 +44,21 @@ try {
   await shot('02-hesap');
   await b('Hesap aç').click();
   await b('Dükkanını kaydet').click();
-  await p.getByLabel('Dükkan adı').fill('Örnek Kuaför');
+  await p.getByLabel('Dükkan adı').fill(name);
   await p.getByLabel('Adın soyadın').last().fill('Elif');
   await b('İkisi').click();
   await pick(p, 'İl', 'Antalya');
   await pick(p, 'İlçe', 'Kumluca');
   await shot('03-dukkan');
   await b('Dükkanımı aç').click();
-  await p.getByText('Hangi işleri yapıyorsun?').waitFor();
-  step('hesap ve dükkan açıldı');
+  await p.getByText('Dükkanın açıldı, birlikte hazırlayalım').waitFor();
+  assert.equal(await p.getByRole('tab').count(), 0, 'kurulum bitmeden menü açık');
+  await shot('k0-kurulum');
+  step('hesap ve dükkan açıldı, kurulum başladı');
+  const guest = createClient('http://127.0.0.1:54331', 'yerel', { auth: { persistSession: false } });
+  const seen = async () => (await guest.rpc('search_shops', { p_audience: 'women', p_country: 'TR', p_district: 'Kumluca', p_query: name })).data.length;
+  await b('Başla').click();
+  await p.getByRole('progressbar', { name: 'Adım 1 / 5' }).waitFor();
 
   await b('Kadın hizmetleri').click();
   await p.getByRole('checkbox', { name: 'Pedikür' }).click();
@@ -63,29 +69,79 @@ try {
   await p.getByLabel('Hizmet adı').fill('Bıyık düzeltme');
   await b('Ekle').click();
   await shot('04-hizmetler');
-  await b('Kaydet (17 hizmet seçili)').click();
-  await p.getByRole('tab', { name: 'Müşteri' }).waitFor();
-  step('hizmetler seçildi, süre değişti, kendi hizmeti eklendi');
+  await p.getByText('17 hizmet', { exact: true }).waitFor();
+  await b('Devam et').click();
+  step('1. adım: hizmetler seçildi, süre değişti, kendi hizmeti eklendi');
 
-  await p.getByRole('tab', { name: 'Çalışan' }).click();
-  for (const name of ['Ayşe', 'Mehmet']) {
-    await b('Çalışan ekle').click();
-    await p.getByLabel('Adı', { exact: true }).last().fill(name);
+  await p.getByRole('progressbar', { name: 'Adım 2 / 5' }).waitFor();
+  await p.getByRole('button', { name: 'Pazar: Kapalı' }).waitFor();
+  assert.equal(await p.getByText('Bir gün kapat').filter({ visible: true }).count(), 0);
+  await shot('k2-saatler');
+  await b('Devam et').click();
+  await b('Tek çalışıyorum').waitFor();
+  assert.equal(await seen(), 0, 'kurulumu yarım dükkan görünüyor');
+  // Yarıda kapatılıp açılınca kaldığı yerden sürer
+  await p.goto('http://127.0.0.1:54340/');
+  await p.getByRole('button', { name: 'Çalışma saatlerin, tamam' }).waitFor();
+  await shot('k3-kaldigi-yer');
+  await b('Devam et').click();
+  await p.getByText('Yanında kim çalışıyor?').waitFor();
+  step('2. adım: saatler; yarıda kalan kurulum kaldığı yerden sürdü');
+
+  for (const who of ['Ayşe', 'Mehmet']) {
+    await b('+ Çalışan ekle').click();
+    await p.getByLabel('Adı', { exact: true }).last().fill(who);
     await b('Ekle').click();
     await p.getByText('Hangi işleri yapıyor?').waitFor();
-    if (name === 'Ayşe') {
+    if (who === 'Ayşe') {
       await b('Hepsini kaldır').click();
-      for (const s of ['Dip boya', 'Röfle', 'Pedikür']) await p.getByRole('checkbox', { name: s }).click();
+      for (const x of ['Dip boya', 'Röfle', 'Pedikür']) await p.getByRole('checkbox', { name: x }).click();
       await shot('05-calisan-hizmet');
     }
     await b('Kaydet').click();
-    await p.getByText('Dükkan puanı').waitFor();
+    await p.getByRole('button', { name: who, exact: true }).filter({ visible: true }).waitFor();
   }
   await p.getByText('3 hizmet veriyor').waitFor();
+  await p.getByText('3 kişi', { exact: true }).waitFor();
+  await shot('k4-calisanlar');
+  await b('Devam et').click();
+  step('3. adım: sahip çalışanın hizmetlerini tek tek seçti');
+
+  await p.getByText('Müşteri seni nasıl bulsun?').waitFor();
+  await p.getByLabel('Adres', { exact: true }).fill('Merkez Mah. 12');
+  assert.equal(await b('Devam et').isEnabled(), false, 'telefonsuz geçiliyor');
+  await p.getByLabel('Telefon', { exact: true }).fill('0500 000 00 00');
+  await b('Konumumu kaydet').click();
+  await p.getByText('Konum izni verilmedi.', { exact: false }).waitFor();
+  await p.context().grantPermissions(['geolocation']);
+  await p.context().setGeolocation({ latitude: 36.37, longitude: 30.29, accuracy: 900 });
+  await b('Konumumu kaydet').click();
+  await p.getByText('Konumun tam bulunamadı.', { exact: false }).waitFor();
+  await p.context().setGeolocation({ latitude: 36.37, longitude: 30.29, accuracy: 12 });
+  await b('Konumumu kaydet').click();
+  await p.getByText('Konumun alındı').waitFor();
+  await shot('k5-adres');
+  assert.equal(await seen(), 0);
+  await b('Devam et').click();
+  await p.getByText('Dükkanın hazır').waitFor();
+  assert.equal(await seen(), 1, '4. adımdan sonra dükkan görünmüyor');
+  step('4. adım: adres, telefon, konum; dükkan şimdi müşteriye göründü');
+
+  await p.getByRole('img', { name: /^Karekodum: .*\/book\/ornek-kuafor/ }).waitFor();
+  await shot('k6-karekod');
+  await p.evaluate(() => { window.__url = null; window.open = (u) => { window.__url = String(u); return null; }; });
+  await b("WhatsApp'ta paylaş").click();
+  assert.match(decodeURIComponent(await p.evaluate(() => window.__url)), /^https:\/\/wa\.me\/\?text=Örnek Kuaför \d+ için randevunu buradan alabilirsin: http.*\/book\/ornek-kuafor/);
+  await b('Randevulara geç').click();
+  await p.getByRole('tab', { name: 'Müşteri' }).waitFor();
+  await p.goto('http://127.0.0.1:54340/');
+  await p.getByRole('tab', { name: 'Müşteri' }).waitFor();
+  step('5. adım: karekod ve paylaşma; kurulum bir daha açılmadı');
+
+  await p.getByRole('tab', { name: 'Çalışan' }).click();
   await p.getByText('17 hizmet veriyor').nth(1).waitFor();
   assert.equal(await p.getByText('Henüz az puan').count(), 4);
   await shot('06-calisanlar');
-  step('sahip çalışanın hizmetlerini tek tek seçti');
 
   await p.getByRole('button', { name: /Mehmet/ }).last().click();
   await p.getByRole('switch', { name: 'Kendi çalışma saati olsun' }).click();
@@ -243,7 +299,19 @@ try {
   await pick(e.p, 'İl', 'Antalya');
   await pick(e.p, 'İlçe', 'Kumluca');
   await e.b('Dükkanımı aç').click();
-  await e.p.getByRole('button', { name: /^Kaydet/ }).filter({ visible: true }).last().click();
+  await e.b('Başla').click();
+  await e.p.getByText('Hangi işleri yapıyorsun?').waitFor();
+  await e.b('Devam et').click();
+  await e.p.getByText('Ne zaman açıksın?').waitFor();
+  await e.b('Devam et').click();
+  await e.shot('k7-tek');
+  await e.b('Tek çalışıyorum').click();
+  await e.p.getByLabel('Adres', { exact: true }).fill('Çarşı Cad. 5');
+  await e.p.getByLabel('Telefon', { exact: true }).fill('0500 000 00 01');
+  await e.b('Devam et').click();
+  await e.p.getByText('Dükkanın hazır').waitFor();
+  await e.shot('k8-erkek-karekod');
+  await e.b('Randevulara geç').click();
   await e.b('Sonraki gün').click();
   await e.shot('18-erkek-gun');
   await e.p.getByRole('tab', { name: 'Dükkan' }).click();

@@ -4,13 +4,18 @@ import { View } from 'react-native';
 import { Bar } from '../lib/bar';
 import { useLoad } from '../lib/data';
 import { useShop } from '../lib/session';
+import { useSetup } from '../lib/setup';
 import { run, supabase } from '../lib/supabase';
 import { t } from '../lib/texts';
+import { useC } from '../lib/theme';
 import type { Score, Staff } from '../lib/types';
-import { Btn, Card, ErrorBox, Field, Points, Round, Row, Screen, Sheet, Tin, Txt, useAction } from '../lib/ui';
+import { Btn, Card, ErrorBox, Field, Icon, Points, Round, Row, Screen, Sheet, Tin, Txt, useAction } from '../lib/ui';
 
 export default function Team() {
+  const C = useC();
   const shop = useShop();
+  const { step, next } = useSetup(3);
+  const go = useAction();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const { busy, error, act } = useAction();
@@ -37,9 +42,12 @@ export default function Team() {
     router.push(`/staff/${row.id}`);
   });
 
+  const count = data?.people.filter((p) => p.active).length ?? 0;
+
   return (
-    <Screen title={t.staffTitle} bar={<Bar at="team" />}
-      right={<Round main icon="plus" label={t.addStaff} onPress={() => setAdding(true)} />}>
+    <Screen {...step ? { back: true, step, title: t.setupStaff, sub: t.setupStaffSub } : { title: t.staffTitle, bar: <Bar at="team" /> }}
+      right={!step && <Round main icon="plus" label={t.addStaff} onPress={() => setAdding(true)} />}
+      footer={step && <><ErrorBox text={go.error} /><Btn title={count > 1 ? t.next : t.alone} detail={count > 1 ? t.people(count) : undefined} busy={go.busy} disabled={!count} onPress={() => go.act(next)} /></>}>
       <ErrorBox text={loadError} onRetry={reload} />
       <View>
         {data?.people.map((p, i) => (
@@ -49,10 +57,12 @@ export default function Team() {
               <Txt kind="h2">{p.name}</Txt>
               <Txt kind="soft">{p.active ? p.line : t.inactive}</Txt>
             </View>
-            <Points s={p.score} />
+            {step ? <Icon name="next" size={20} color={C.mut} /> : <Points s={p.score} />}
           </Row>))}
       </View>
-      {data && <>
+      {step && data && <Btn tone="plain" title={`+ ${t.addStaff}`} onPress={() => setAdding(true)}
+        style={{ backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: C.mut }} />}
+      {!step && data && <>
         <Card><Txt style={{ fontSize: 17, lineHeight: 25 }}>{t.scoreInfo}</Txt></Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 6 }}>
           <View style={{ flex: 1 }}><Txt kind="h2">{t.shopScore}</Txt><Txt kind="soft">{t.shopScoreSub}</Txt></View>
